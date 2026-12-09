@@ -64,9 +64,79 @@ public final class UpgradeGui implements InventoryHolder {
         render();
     }
 
+    public boolean modded() { return modded; }
+
     public void render() {
         Player p = Bukkit.getPlayer(owner);
         if (p == null) return;
+        renderInventory(p);
+        if (modded) sendClientState(p);
+    }
+
+    /**
+     * 클라 모드 강화 화면용 상태 (CH-RPGcore 채널로 전송). 아이콘은 상자 칸의 아이템을 그대로 써요.
+     *
+     * upg|선택번호|현재강|최대강|최대여부|확률|실패|의지|골드|보유골드|골드충분|경제있음|레벨전|레벨후|재료|스탯|강화가능
+     *   재료 = 칸,보유,필요;...   스탯 = 이름,전,후;...
+     */
+    private void sendClientState(Player p) {
+        UpgradeService svc = plugin.service();
+        StringBuilder sb = new StringBuilder("upg");
+        int selIdx = -1;
+        for (int i = 0; i < LIST.length; i++) {
+            UpgradeService.Source src = listed.get(LIST[i]);
+            if (src != null && selected != null && src.invSlot() == selected.invSlot()) selIdx = i;
+        }
+        ItemStack item = selected == null ? null : svc.read(p, selected);
+        if (item == null) {
+            sb.append("|-1|0|").append(plugin.config().maxLevel()).append("|0|0|0|0|0|0|0|0|0|0|||0");
+            CHRPGCore.get().clientChannel().send(p, sb.toString());
+            return;
+        }
+        int cur = svc.level(item);
+        int max = plugin.config().maxLevel();
+        boolean isMax = cur >= max;
+        UpgradeConfig.Step step = isMax ? null : plugin.config().step(cur + 1);
+        double gold = step == null ? 0 : step.gold;
+        double bal = svc.balance(p);
+        boolean goldOk = step == null || gold <= 0 || !svc.hasEconomy() || bal >= gold;
+
+        StringBuilder mats = new StringBuilder();
+        boolean matsOk = true;
+        if (step != null) {
+            int i = 0;
+            for (var m : step.materials.entrySet()) {
+                if (i >= MATS.length) break;
+                ItemStack mat = plugin.config().materials().get(m.getKey());
+                if (mat == null || m.getValue() <= 0) continue;
+                int have = svc.countMaterial(p, mat);
+                matsOk &= have >= m.getValue();
+                if (mats.length() > 0) mats.append(';');
+                mats.append(MATS[i]).append(',').append(have).append(',').append(m.getValue());
+                i++;
+            }
+        }
+        StringBuilder stats = new StringBuilder();
+        var before = svc.statsAt(item, cur);
+        var after = svc.statsAt(item, isMax ? cur : cur + 1);
+        for (Stat s : Stat.values()) {
+            if (!before.containsKey(s) && !after.containsKey(s)) continue;
+            if (stats.length() > 0) stats.append(';');
+            stats.append(s.display()).append(',').append(s.format(before.getOrDefault(s, 0.0)))
+                 .append(',').append(s.format(after.getOrDefault(s, 0.0)));
+        }
+        sb.append('|').append(selIdx).append('|').append(cur).append('|').append(max).append('|').append(isMax ? 1 : 0)
+          .append('|').append(fmt(isMax ? 0 : svc.chanceNow(item)))
+          .append('|').append(svc.fails(item)).append('|').append(step == null ? 0 : step.pity)
+          .append('|').append(Math.round(gold)).append('|').append(Math.round(bal)).append('|').append(goldOk ? 1 : 0)
+          .append('|').append(svc.hasEconomy() ? 1 : 0)
+          .append('|').append(svc.levelReqAt(item, cur)).append('|').append(svc.levelReqAt(item, isMax ? cur : cur + 1))
+          .append('|').append(mats).append('|').append(stats)
+          .append('|').append(!isMax && goldOk && matsOk ? 1 : 0);
+        CHRPGCore.get().clientChannel().send(p, sb.toString());
+    }
+
+    private void renderInventory(Player p) {
         UpgradeService svc = plugin.service();
         inventory.clear();
         listed.clear();

@@ -37,6 +37,9 @@ public final class UpgradeListener implements Listener {
         if (raw != UpgradeGui.BUTTON || gui.selected() == null) return;
 
         UpgradeService.Result r = plugin.service().attempt(p, gui.selected(), gui.selectedSnapshot());
+        if (gui.modded() && (r == UpgradeService.Result.SUCCESS || r == UpgradeService.Result.FAIL)) {
+            com.ch.rpgcore.CHRPGCore.get().clientChannel().send(p, "upg_result|" + (r == UpgradeService.Result.SUCCESS ? 1 : 0));
+        }
         switch (r) {
             case SUCCESS -> {
                 p.playSound(p.getLocation(), Sound.BLOCK_ANVIL_USE, 0.8f, 1.2f);

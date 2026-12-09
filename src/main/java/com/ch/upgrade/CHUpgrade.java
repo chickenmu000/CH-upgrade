@@ -58,6 +58,10 @@ public final class CHUpgrade extends JavaPlugin {
     }
 
     public void open(Player p) {
+        // 클라 모드 사용자: 바로 다음 상자를 강화 화면으로 그려 달라고 알려요
+        if (com.ch.rpgcore.CHRPGCore.get().clientChannel().isModded(p)) {
+            com.ch.rpgcore.CHRPGCore.get().clientChannel().send(p, "open_gui|upgrade");
+        }
         p.openInventory(new UpgradeGui(this, p).getInventory());
     }
 
