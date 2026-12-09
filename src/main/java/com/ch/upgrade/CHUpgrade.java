@@ -12,6 +12,7 @@ public final class CHUpgrade extends JavaPlugin {
 
     private UpgradeConfig config;
     private UpgradeService service;
+    private ChatInput chat;
 
     @Override
     public void onEnable() {
@@ -25,7 +26,10 @@ public final class CHUpgrade extends JavaPlugin {
             getLogger().info(service.hasEconomy() ? "Vault 경제 연결 완료" : "Vault 경제 없음 - 골드는 쓰지 않아요.");
         });
 
+        chat = new ChatInput(this);
         getServer().getPluginManager().registerEvents(new UpgradeListener(this), this);
+        getServer().getPluginManager().registerEvents(new AdminListener(this), this);
+        getServer().getPluginManager().registerEvents(chat, this);
         Commands cmd = new Commands(this);
         for (String n : new String[]{"강화", "강화관리"}) {
             PluginCommand pc = getCommand(n);
@@ -40,12 +44,18 @@ public final class CHUpgrade extends JavaPlugin {
     @Override
     public void onDisable() {
         for (Player p : Bukkit.getOnlinePlayers()) {
-            if (p.getOpenInventory().getTopInventory().getHolder() instanceof UpgradeGui) p.closeInventory();
+            Object h = p.getOpenInventory().getTopInventory().getHolder();
+            if (h instanceof UpgradeGui || h instanceof AdminGui) p.closeInventory();
         }
     }
 
     public UpgradeConfig config() { return config; }
     public UpgradeService service() { return service; }
+    public ChatInput chat() { return chat; }
+
+    public void openAdmin(Player p) {
+        p.openInventory(new AdminGui(this, AdminGui.Page.MAIN, 0).getInventory());
+    }
 
     public void open(Player p) {
         p.openInventory(new UpgradeGui(this, p).getInventory());

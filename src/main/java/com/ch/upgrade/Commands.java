@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 
 /**
  * /강화                                       강화창
+ * /강화관리                                   관리 GUI (아래 명령어도 그대로 쓸 수 있어요)
  *
  * /강화관리 단계 <단계|시작-끝> 확률 <%>
  * /강화관리 단계 <단계|시작-끝> 골드 <골드>
@@ -47,7 +48,9 @@ public final class Commands implements TabExecutor {
             return true;
         }
         if (args.length == 0) {
-            plugin.msg(sender, "&7/강화관리 " + String.join(" | ", SUBS));
+            // 인자 없이 치면 관리 GUI
+            if (sender instanceof Player p) plugin.openAdmin(p);
+            else plugin.msg(sender, "&7/강화관리 " + String.join(" | ", SUBS));
             return true;
         }
         UpgradeConfig cfg = plugin.config();
