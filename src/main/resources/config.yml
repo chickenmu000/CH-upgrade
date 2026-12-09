@@ -1,0 +1,46 @@
+# ─────────────────────────────────────────────
+#  CH-upgrade 설정
+#  단계별 확률·골드·재료·의지·레벨은 게임 안에서 /강화관리 로 바꾸는 걸 추천해요.
+# ─────────────────────────────────────────────
+
+# 최대 강화 단계
+max-level: 20
+
+# 강화 1단계마다 "원래 스탯"의 몇 % 가 오르는지 (직업 = 무기 종류)
+# 예) 대검 6 -> +5강이면 원래 공격력의 30% 증가
+job-percent:
+  피스톨: 5.0
+  단검: 4.5
+  대검: 6.0
+  스태프: 5.5
+  하프: 4.0
+
+# 단계별 설정. 키 = 강화 후 단계 (1 = +0 -> +1)
+#   chance: 성공 확률 %
+#   gold: 소모 골드 (Vault 필요)
+#   pity: 대장장이의 의지 - 이 횟수만큼 실패하면 다음은 100% 성공 (0 = 없음)
+#   level: 성공 시 착용 레벨 증가량
+#   materials: 재료ID: 개수 (재료는 /강화관리 재료등록 <ID> 로 등록)
+levels:
+  1:  {chance: 100, gold: 500,    pity: 0,  level: 0}
+  2:  {chance: 100, gold: 800,    pity: 0,  level: 0}
+  3:  {chance: 90,  gold: 1200,   pity: 2,  level: 5}
+  4:  {chance: 80,  gold: 1800,   pity: 2,  level: 5}
+  5:  {chance: 70,  gold: 2500,   pity: 3,  level: 5}
+  6:  {chance: 60,  gold: 3500,   pity: 3,  level: 5}
+  7:  {chance: 50,  gold: 5000,   pity: 4,  level: 5}
+  8:  {chance: 45,  gold: 7000,   pity: 4,  level: 5}
+  9:  {chance: 40,  gold: 9500,   pity: 5,  level: 5}
+  10: {chance: 35,  gold: 12000,  pity: 5,  level: 10}
+  11: {chance: 30,  gold: 15000,  pity: 6,  level: 10}
+  12: {chance: 25,  gold: 19000,  pity: 7,  level: 10}
+  13: {chance: 20,  gold: 24000,  pity: 8,  level: 10}
+  14: {chance: 15,  gold: 30000,  pity: 10, level: 10}
+  15: {chance: 10,  gold: 38000,  pity: 12, level: 10}
+  16: {chance: 8,   gold: 48000,  pity: 14, level: 10}
+  17: {chance: 6,   gold: 60000,  pity: 16, level: 10}
+  18: {chance: 5,   gold: 75000,  pity: 18, level: 10}
+  19: {chance: 4,   gold: 90000,  pity: 20, level: 10}
+  20: {chance: 3,   gold: 110000, pity: 25, level: 10}
+
+gui-title: "&8강화"

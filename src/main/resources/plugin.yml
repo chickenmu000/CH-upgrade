@@ -1,0 +1,22 @@
+name: CH-upgrade
+version: '1.0.0'
+main: com.ch.upgrade.CHUpgrade
+api-version: '1.21'
+depend: [CH-RPGcore]
+softdepend: [Vault]
+description: 무기 강화 (골드·재료, 하락 없음, 대장장이의 의지 천장)
+
+commands:
+  강화:
+    description: 강화 창 열기
+    aliases: [upgrade, enhance]
+    usage: /강화
+  강화관리:
+    description: 강화 설정 (관리자)
+    aliases: [upgradeadmin]
+    usage: /강화관리 <단계|재료등록|재료목록|재료삭제|재료받기|직업|최대|정보|리로드>
+    permission: chupgrade.admin
+
+permissions:
+  chupgrade.admin:
+    default: op

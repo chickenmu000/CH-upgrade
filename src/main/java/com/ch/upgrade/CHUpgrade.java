@@ -1,0 +1,61 @@
+package com.ch.upgrade;
+
+import com.ch.rpgcore.item.RpgItems;
+import org.bukkit.Bukkit;
+import org.bukkit.command.CommandSender;
+import org.bukkit.command.PluginCommand;
+import org.bukkit.entity.Player;
+import org.bukkit.plugin.java.JavaPlugin;
+
+/** CH-upgrade: 무기 강화 (CH-RPGcore 필요). */
+public final class CHUpgrade extends JavaPlugin {
+
+    private UpgradeConfig config;
+    private UpgradeService service;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        config = new UpgradeConfig(this);
+        config.load();
+        service = new UpgradeService(this);
+        // Vault 경제는 다른 플러그인이 다 켜진 뒤 연결
+        Bukkit.getScheduler().runTask(this, () -> {
+            service.hookEconomy();
+            getLogger().info(service.hasEconomy() ? "Vault 경제 연결 완료" : "Vault 경제 없음 - 골드는 쓰지 않아요.");
+        });
+
+        getServer().getPluginManager().registerEvents(new UpgradeListener(this), this);
+        Commands cmd = new Commands(this);
+        for (String n : new String[]{"강화", "강화관리"}) {
+            PluginCommand pc = getCommand(n);
+            if (pc != null) {
+                pc.setExecutor(cmd);
+                pc.setTabCompleter(cmd);
+            }
+        }
+        getLogger().info("CH-upgrade 켜짐 (최대 +" + config.maxLevel() + ", 재료 " + config.materials().size() + "개)");
+    }
+
+    @Override
+    public void onDisable() {
+        for (Player p : Bukkit.getOnlinePlayers()) {
+            if (p.getOpenInventory().getTopInventory().getHolder() instanceof UpgradeGui) p.closeInventory();
+        }
+    }
+
+    public UpgradeConfig config() { return config; }
+    public UpgradeService service() { return service; }
+
+    public void open(Player p) {
+        p.openInventory(new UpgradeGui(this, p).getInventory());
+    }
+
+    public void msg(CommandSender to, String text) {
+        to.sendMessage(RpgItems.color("&6[강화] &f" + text));
+    }
+
+    public void actionBar(Player p, String text) {
+        p.sendActionBar(RpgItems.color(text));
+    }
+}
