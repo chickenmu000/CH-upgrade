@@ -23,7 +23,7 @@ jobs:
       - name: CH-RPGcore 최신 jar 받기 (컴파일용)
         run: |
           curl -fsSL -o CH-RPGcore.jar https://github.com/chickenmu000/-CH-RPGcore/releases/download/latest/CH-RPGcore.jar
-          mvn -B -q install:install-file -Dfile=CH-RPGcore.jar -DgroupId=com.ch -DartifactId=CH-RPGcore -Dversion=latest -Dpackaging=jar
+          mvn -B -q org.apache.maven.plugins:maven-install-plugin:3.1.2:install-file -Dfile=CH-RPGcore.jar -DgroupId=com.ch -DartifactId=CH-RPGcore -Dversion=latest -Dpackaging=jar
 
       - name: 빌드
         run: mvn -B -q package
