@@ -29,7 +29,7 @@ public final class AdminGui implements InventoryHolder {
     public enum Page { MAIN, STEP, MATERIALS, PICK, JOBS }
 
     // MAIN
-    public static final int MAIN_JOBS = 46, MAIN_MATS = 48, MAIN_MAX = 50, MAIN_HELP = 52;
+    public static final int MAIN_JOBS = 46, MAIN_APPRAISE = 47, MAIN_MATS = 48, MAIN_MAX = 50, MAIN_HELP = 52;
     // STEP
     public static final int S_CHANCE = 10, S_GOLD = 12, S_PITY = 14, S_LEVEL = 16;
     public static final int[] S_MATS = {28, 29, 30, 31, 32, 33, 34};
@@ -86,6 +86,8 @@ public final class AdminGui implements InventoryHolder {
                     inventory.setItem(n - 1, it);
                 }
                 inventory.setItem(MAIN_JOBS, item(Material.IRON_SWORD, "&b직업별 증가율", jobLore()));
+                inventory.setItem(MAIN_APPRAISE, item(Material.AMETHYST_SHARD, "&d감정 설정",
+                        List.of("&7감정 골드 · 재료 · 줄 수 확률 · 스탯 범위", "", "&e클릭: 열기")));
                 inventory.setItem(MAIN_MATS, item(Material.CHEST, "&6재료 관리",
                         List.of("&7등록한 재료: &f" + cfg.materials().size() + "개", "", "&e클릭: 열기")));
                 inventory.setItem(MAIN_MAX, number(Material.NETHER_STAR, "&d최대 강화 &f+" + cfg.maxLevel(), "1", "5",

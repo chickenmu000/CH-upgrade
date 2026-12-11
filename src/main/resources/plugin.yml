@@ -1,16 +1,20 @@
 name: CH-upgrade
-version: '1.2.1'
+version: '1.3.0'
 main: com.ch.upgrade.CHUpgrade
 api-version: '1.21'
 depend: [CH-RPGcore]
 softdepend: [Vault]
-description: 무기 강화 (골드·재료, 하락 없음, 대장장이의 의지 천장)
+description: 무기 강화 (골드·재료, 하락 없음, 대장장이의 의지 천장) + 장비 감정
 
 commands:
   강화:
     description: 강화 창 열기
     aliases: [upgrade, enhance]
     usage: /강화
+  감정:
+    description: 장비 감정 창 열기 (골드·재료 -> 옵션 2~5줄 랜덤 %)
+    aliases: [appraise]
+    usage: /감정
   강화관리:
     description: 강화 설정 (관리자)
     aliases: [upgradeadmin]

@@ -20,6 +20,7 @@ public final class CHUpgrade extends JavaPlugin {
         config = new UpgradeConfig(this);
         config.load();
         service = new UpgradeService(this);
+        appraise = new com.ch.upgrade.appraise.AppraiseService(this);
         // Vault 경제는 다른 플러그인이 다 켜진 뒤 연결
         Bukkit.getScheduler().runTask(this, () -> {
             service.hookEconomy();
@@ -29,9 +30,10 @@ public final class CHUpgrade extends JavaPlugin {
         chat = new ChatInput(this);
         getServer().getPluginManager().registerEvents(new UpgradeListener(this), this);
         getServer().getPluginManager().registerEvents(new AdminListener(this), this);
+        getServer().getPluginManager().registerEvents(new com.ch.upgrade.appraise.AppraiseListener(this), this);
         getServer().getPluginManager().registerEvents(chat, this);
         Commands cmd = new Commands(this);
-        for (String n : new String[]{"강화", "강화관리"}) {
+        for (String n : new String[]{"강화", "강화관리", "감정"}) {
             PluginCommand pc = getCommand(n);
             if (pc != null) {
                 pc.setExecutor(cmd);
@@ -45,13 +47,22 @@ public final class CHUpgrade extends JavaPlugin {
     public void onDisable() {
         for (Player p : Bukkit.getOnlinePlayers()) {
             Object h = p.getOpenInventory().getTopInventory().getHolder();
-            if (h instanceof UpgradeGui || h instanceof AdminGui) p.closeInventory();
+            if (h instanceof UpgradeGui || h instanceof AdminGui
+                    || h instanceof com.ch.upgrade.appraise.AppraiseGui) p.closeInventory();
         }
     }
 
     public UpgradeConfig config() { return config; }
     public UpgradeService service() { return service; }
     public ChatInput chat() { return chat; }
+    private com.ch.upgrade.appraise.AppraiseService appraise;
+    public com.ch.upgrade.appraise.AppraiseService appraise() { return appraise; }
+
+    /** 감정 창 (admin = 감정 설정) */
+    public void openAppraise(Player p, boolean admin) {
+        var page = admin ? com.ch.upgrade.appraise.AppraiseGui.Page.ADMIN : com.ch.upgrade.appraise.AppraiseGui.Page.PLAYER;
+        p.openInventory(new com.ch.upgrade.appraise.AppraiseGui(this, page, p).getInventory());
+    }
 
     public void openAdmin(Player p) {
         p.openInventory(new AdminGui(this, AdminGui.Page.MAIN, 0).getInventory());

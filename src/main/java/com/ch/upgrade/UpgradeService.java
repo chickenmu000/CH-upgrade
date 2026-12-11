@@ -166,6 +166,16 @@ public final class UpgradeService {
         return n;
     }
 
+    /** 재료 가져가기 (감정 등 다른 기능용) */
+    public void take(Player p, ItemStack mat, int amount) {
+        takeMaterial(p, mat, amount);
+    }
+
+    /** 골드 빼기 (경제 없으면 무시) */
+    public void withdraw(Player p, double amount) {
+        if (economy != null && amount > 0) economy.withdrawPlayer(p, amount);
+    }
+
     private void takeMaterial(Player p, ItemStack mat, int amount) {
         ItemStack[] contents = p.getInventory().getStorageContents();
         for (int i = 0; i < contents.length && amount > 0; i++) {

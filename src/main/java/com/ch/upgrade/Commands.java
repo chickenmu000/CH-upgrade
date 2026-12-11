@@ -30,7 +30,7 @@ import java.util.stream.Collectors;
  */
 public final class Commands implements TabExecutor {
 
-    private static final List<String> SUBS = List.of("단계", "정보", "재료등록", "재료목록", "재료삭제", "재료받기",
+    private static final List<String> SUBS = List.of("감정", "단계", "정보", "재료등록", "재료목록", "재료삭제", "재료받기",
             "직업", "최대", "강화", "리로드");
     private static final List<String> FIELDS = List.of("확률", "골드", "의지", "레벨", "재료");
 
@@ -42,6 +42,11 @@ public final class Commands implements TabExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (command.getName().equals("감정")) {
+            if (sender instanceof Player p) plugin.openAppraise(p, false);
+            else sender.sendMessage("플레이어만 쓸 수 있어요.");
+            return true;
+        }
         if (command.getName().equals("강화")) {
             if (sender instanceof Player p) plugin.open(p);
             else sender.sendMessage("플레이어만 쓸 수 있어요.");
@@ -189,7 +194,11 @@ public final class Commands implements TabExecutor {
                     p.getInventory().setItemInMainHand(hand);
                     plugin.msg(sender, "&a손에 든 무기를 +" + RpgItems.getEnhance(hand) + " 로 맞췄어요.");
                 }
+                case "감정" -> {
+                    if (sender instanceof Player p) plugin.openAppraise(p, true);
+                }
                 case "리로드" -> {
+                    plugin.appraise().config().load();
                     cfg.load();
                     plugin.service().hookEconomy();
                     plugin.msg(sender, "&a다시 불러왔어요.");
