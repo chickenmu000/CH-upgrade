@@ -163,7 +163,7 @@ public final class AdminGui implements InventoryHolder {
             }
             case JOBS -> {
                 WeaponType[] ws = WeaponType.values();
-                Material[] icons = {Material.CROSSBOW, Material.IRON_SWORD, Material.BLAZE_ROD, Material.NOTE_BLOCK};
+                Material[] icons = {Material.BOW, Material.IRON_SWORD, Material.BLAZE_ROD, Material.NOTE_BLOCK};
                 for (int i = 0; i < ws.length && i < J_SLOTS.length; i++) {
                     double pct = cfg.jobPercent(ws[i]);
                     inventory.setItem(J_SLOTS[i], number(icons[i], "&b" + ws[i].korean() + " &f1단계당 +" + UpgradeGui.fmt(pct) + "%", "0.5", "1",

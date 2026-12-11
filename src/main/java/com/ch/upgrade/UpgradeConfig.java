@@ -45,6 +45,10 @@ public final class UpgradeConfig {
             if (jp != null && !jp.contains(w.korean()) && w.korean().equals("검")) {
                 def = jp.getDouble("대검", jp.getDouble("단검", 5.0));
             }
+            // 예전 설정(피스톨)이 있으면 활 값으로
+            if (jp != null && !jp.contains(w.korean()) && w.korean().equals("활")) {
+                def = jp.getDouble("피스톨", 5.0);
+            }
             jobPercent.put(w, jp == null ? def : jp.getDouble(w.korean(), def));
         }
 
