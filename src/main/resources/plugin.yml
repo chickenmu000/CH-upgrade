@@ -1,5 +1,5 @@
 name: CH-upgrade
-version: '1.2.0'
+version: '1.2.1'
 main: com.ch.upgrade.CHUpgrade
 api-version: '1.21'
 depend: [CH-RPGcore]

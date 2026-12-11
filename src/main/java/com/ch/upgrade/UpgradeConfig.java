@@ -40,7 +40,12 @@ public final class UpgradeConfig {
         jobPercent.clear();
         ConfigurationSection jp = c.getConfigurationSection("job-percent");
         for (WeaponType w : WeaponType.values()) {
-            jobPercent.put(w, jp == null ? 5.0 : jp.getDouble(w.korean(), 5.0));
+            double def = 5.0;
+            // 예전 설정(대검·단검)이 있으면 검 값으로
+            if (jp != null && !jp.contains(w.korean()) && w.korean().equals("검")) {
+                def = jp.getDouble("대검", jp.getDouble("단검", 5.0));
+            }
+            jobPercent.put(w, jp == null ? def : jp.getDouble(w.korean(), def));
         }
 
         steps.clear();

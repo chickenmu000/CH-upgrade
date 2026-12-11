@@ -37,7 +37,7 @@ public final class AdminGui implements InventoryHolder {
     public static final int S_PREV = 45, S_BACK = 49, S_NEXT = 53, S_COPY = 47, S_PREVIEW = 51;
     // MATERIALS / PICK / JOBS
     public static final int M_REGISTER = 49, BACK = 45;
-    public static final int[] J_SLOTS = {20, 21, 22, 23, 24};
+    public static final int[] J_SLOTS = {19, 21, 23, 25};
 
     private final CHUpgrade plugin;
     private final Page page;
@@ -161,7 +161,7 @@ public final class AdminGui implements InventoryHolder {
             }
             case JOBS -> {
                 WeaponType[] ws = WeaponType.values();
-                Material[] icons = {Material.CROSSBOW, Material.IRON_SWORD, Material.NETHERITE_SWORD, Material.BLAZE_ROD, Material.NOTE_BLOCK};
+                Material[] icons = {Material.CROSSBOW, Material.IRON_SWORD, Material.BLAZE_ROD, Material.NOTE_BLOCK};
                 for (int i = 0; i < ws.length && i < J_SLOTS.length; i++) {
                     double pct = cfg.jobPercent(ws[i]);
                     inventory.setItem(J_SLOTS[i], number(icons[i], "&b" + ws[i].korean() + " &f1단계당 +" + UpgradeGui.fmt(pct) + "%", "0.5", "1",
