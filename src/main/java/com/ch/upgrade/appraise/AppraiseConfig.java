@@ -60,6 +60,7 @@ public final class AppraiseConfig {
         options.clear();
         ConfigurationSection os = y.getConfigurationSection("options");
         for (Stat s : Stat.values()) {
+            if (s.hidden()) continue; // 방어력은 없앴어요
             Range def = defaults(s);
             ConfigurationSection o = os == null ? null : os.getConfigurationSection(s.korean());
             if (o != null) def = new Range(o.getDouble("min", def.min), o.getDouble("max", def.max), o.getDouble("weight", def.weight));
@@ -86,7 +87,7 @@ public final class AppraiseConfig {
                 "CH-upgrade 장비 감정 설정 (/강화관리 -> 감정 설정 GUI 에서 바꿀 수 있어요)",
                 "gold: 감정 1번 골드 / materials: 재료 ID -> 개수 (재료는 강화 재료 목록과 같아요)",
                 "lines: 옵션 줄 수 -> 확률 가중치 / options: 스탯 -> 최소%, 최대%, 가중치(0 = 안 나옴)",
-                "공격력·마력·체력·방어력 % = 장비 합계의 %, 나머지(치명타·이속·회피·쿨감) = 그 수치에 +%"));
+                "공격력·마력·체력 % = 장비 합계의 %, 나머지(치명타·이속·회피·쿨감) = 그 수치에 +%"));
         y.set("gold", gold);
         for (Map.Entry<String, Integer> e : materials.entrySet()) y.set("materials." + e.getKey(), e.getValue());
         if (materials.isEmpty()) y.createSection("materials");

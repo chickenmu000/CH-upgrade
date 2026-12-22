@@ -115,6 +115,7 @@ public final class UpgradeService {
         if (!pdc.has(baseSavedKey, PersistentDataType.BYTE)) return RpgItems.getStats(item);
         Map<Stat, Double> out = new EnumMap<>(Stat.class);
         for (Stat s : Stat.values()) {
+            if (s.hidden()) continue;
             Double v = pdc.get(baseStatKeys.get(s), PersistentDataType.DOUBLE);
             if (v != null && v != 0) out.put(s, v);
         }

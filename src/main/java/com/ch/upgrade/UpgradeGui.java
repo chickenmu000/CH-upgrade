@@ -120,6 +120,7 @@ public final class UpgradeGui implements InventoryHolder {
         var before = svc.statsAt(item, cur);
         var after = svc.statsAt(item, isMax ? cur : cur + 1);
         for (Stat s : Stat.values()) {
+            if (s.hidden()) continue;
             if (!before.containsKey(s) && !after.containsKey(s)) continue;
             if (stats.length() > 0) stats.append(';');
             stats.append(s.display()).append(',').append(s.format(before.getOrDefault(s, 0.0)))
