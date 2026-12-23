@@ -37,8 +37,9 @@ public final class UpgradeListener implements Listener {
         if (raw != UpgradeGui.BUTTON || gui.selected() == null) return;
 
         UpgradeService.Result r = plugin.service().attempt(p, gui.selected(), gui.selectedSnapshot());
-        if (gui.modded() && (r == UpgradeService.Result.SUCCESS || r == UpgradeService.Result.FAIL)) {
-            com.ch.rpgcore.CHRPGCore.get().clientChannel().send(p, "upg_result|" + (r == UpgradeService.Result.SUCCESS ? 1 : 0));
+        if (gui.modded() && (r == UpgradeService.Result.SUCCESS || r == UpgradeService.Result.FAIL
+                || r == UpgradeService.Result.PROMOTED)) {
+            com.ch.rpgcore.CHRPGCore.get().clientChannel().send(p, "upg_result|" + (r == UpgradeService.Result.FAIL ? 0 : 1));
         }
         switch (r) {
             case SUCCESS -> {
@@ -52,6 +53,12 @@ public final class UpgradeListener implements Listener {
                 p.getWorld().spawnParticle(Particle.SMOKE, p.getLocation().add(0, 1, 0), 20, 0.3, 0.4, 0.3, 0.02);
                 plugin.actionBar(p, "&c강화 실패... &7대장장이의 의지가 쌓였어요.");
             }
+            case PROMOTED -> {
+                p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.0f);
+                p.getWorld().spawnParticle(Particle.END_ROD, p.getLocation().add(0, 1, 0), 60, 0.5, 0.8, 0.5, 0.05);
+                plugin.actionBar(p, "&6&l승급 성공! &e다음 등급 무기를 얻었어요.");
+            }
+            case NO_NEXT -> plugin.actionBar(p, "&c다음 등급 무기를 만들 수 없어요. (ItemsAdder ID 확인)");
             case MAX -> plugin.actionBar(p, "&7이미 최대 강화예요.");
             case NO_GOLD -> plugin.actionBar(p, "&c골드가 부족해요.");
             case NO_MATERIAL -> plugin.actionBar(p, "&c재료가 부족해요.");

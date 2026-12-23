@@ -23,7 +23,9 @@ import java.util.concurrent.ThreadLocalRandom;
 /**
  * 강화 계산
  *   - 처음 강화할 때 무기의 "원래 스탯·착용 레벨" 을 아이템에 저장 (ch-upgrade:base_*)
- *   - +N 강의 스탯 = 원래 스탯 × (1 + 직업% × N / 100)
+ *   - +N 강의 스탯 = 원래 스탯 × 배율 (단계별 percent 누적, 없으면 1 + 직업% × N / 100)
+ *   - 골드 = 단계 골드 × 장비 등급 배율 (도전자 1, 숙련자 4 ...)
+ *   - +최대 강화 무기는 다음 등급 무기로 승급 (+0, 등급 공격력)
  *   - 착용 레벨 = 원래 레벨 + 1~N 단계 레벨 증가량 합
  *   - 실패 횟수(ch-upgrade:fails)가 그 단계 의지 횟수 이상이면 100% 성공
  *   - 실패해도 하락·파괴 없음
@@ -35,7 +37,10 @@ public final class UpgradeService {
         public boolean equipped() { return invSlot < 0; }
     }
 
-    public enum Result { SUCCESS, FAIL, MAX, NO_GOLD, NO_MATERIAL, NOT_WEAPON, CHANGED }
+    public enum Result { SUCCESS, FAIL, MAX, NO_GOLD, NO_MATERIAL, NOT_WEAPON, CHANGED, PROMOTED, NO_NEXT }
+
+    /** 승급 정보: 지금 무기 → 다음 무기, 비용 */
+    public record PromoteInfo(UpgradeConfig.ItemDef from, UpgradeConfig.ItemDef to, double gold) {}
 
     private final CHUpgrade plugin;
     private final NamespacedKey baseSavedKey, baseLevelKey, failsKey;
@@ -131,8 +136,7 @@ public final class UpgradeService {
 
     /** +level 강일 때의 스탯 */
     public Map<Stat, Double> statsAt(ItemStack item, int level) {
-        double pct = plugin.config().jobPercent(RpgItems.getWeaponType(item));
-        double mult = 1 + pct * level / 100.0;
+        double mult = plugin.config().multiplierAt(RpgItems.getWeaponType(item), level);
         Map<Stat, Double> out = new EnumMap<>(Stat.class);
         for (Map.Entry<Stat, Double> e : baseStats(item).entrySet()) {
             out.put(e.getKey(), Math.round(e.getValue() * mult * 100.0) / 100.0);
@@ -148,6 +152,49 @@ public final class UpgradeService {
             if (s != null) req += s.levelUp;
         }
         return req;
+    }
+
+    /** 이번 강화에 드는 골드 = 단계 골드 × 장비 등급 배율 */
+    public double goldFor(ItemStack item, UpgradeConfig.Step step) {
+        if (step == null) return 0;
+        UpgradeConfig.Tier t = plugin.config().tier(plugin.auto().tierOf(item));
+        return Math.round(step.gold * (t == null ? 1 : t.goldMultiplier));
+    }
+
+    /** +최대 강화이고 다음 등급 무기가 정해져 있으면 승급 정보, 아니면 null */
+    public PromoteInfo promoteInfo(ItemStack item) {
+        if (item == null || !isWeapon(item) || level(item) < plugin.config().maxLevel()) return null;
+        UpgradeConfig.ItemDef from = plugin.config().item(plugin.auto().idOf(item));
+        if (from == null || from.next == null) return null;
+        UpgradeConfig.ItemDef to = plugin.config().item(from.next);
+        if (to == null) return null;
+        UpgradeConfig.Tier t = plugin.config().tier(from.tier);
+        return new PromoteInfo(from, to, t == null ? 0 : t.promoteGold);
+    }
+
+    /** 승급하면 받을 무기의 +0 스탯 */
+    public Map<Stat, Double> promotedStats(PromoteInfo info) {
+        return plugin.auto().baseStatsFor(info.to());
+    }
+
+    /** 승급: 골드를 내고 다음 등급 무기(+0)로 바꿔요. 실패 없음. */
+    public Result promote(Player p, Source src, ItemStack expected) {
+        ItemStack item = read(p, src);
+        if (item == null || !isWeapon(item)) return Result.NOT_WEAPON;
+        if (expected != null && !item.isSimilar(expected)) return Result.CHANGED;
+        PromoteInfo info = promoteInfo(item);
+        if (info == null) return Result.MAX;
+        if (info.gold() > 0 && economy != null && economy.getBalance(p) < info.gold()) return Result.NO_GOLD;
+
+        ItemStack next = ItemsAdderHook.create(info.to().id);
+        if (next == null) return Result.NO_NEXT;
+        plugin.auto().apply(next, true);
+        if (!isWeapon(next)) return Result.NO_NEXT;
+        if (RpgItems.isUntradeable(item)) RpgItems.setUntradeable(next, true);
+
+        if (info.gold() > 0 && economy != null) economy.withdrawPlayer(p, info.gold());
+        write(p, src, next);
+        return Result.PROMOTED;
     }
 
     /** 이번 시도 성공 확률 (의지 가득이면 100) */
@@ -167,7 +214,7 @@ public final class UpgradeService {
         return n;
     }
 
-    /** 재료 가져가기 (감정 등 다른 기능용) */
+    /** 재료 가져가기 (다른 기능용) */
     public void take(Player p, ItemStack mat, int amount) {
         takeMaterial(p, mat, amount);
     }
@@ -200,8 +247,11 @@ public final class UpgradeService {
         if (expected != null && !item.isSimilar(expected)) return Result.CHANGED;
 
         int cur = level(item);
-        if (cur >= plugin.config().maxLevel()) return Result.MAX;
+        if (cur >= plugin.config().maxLevel()) {
+            return promoteInfo(item) != null ? promote(p, src, expected) : Result.MAX;
+        }
         UpgradeConfig.Step step = plugin.config().step(cur + 1);
+        double gold = goldFor(item, step);
 
         // 재료·골드 확인
         Map<String, ItemStack> mats = plugin.config().materials();
@@ -210,14 +260,14 @@ public final class UpgradeService {
             if (mat == null || m.getValue() <= 0) continue;
             if (countMaterial(p, mat) < m.getValue()) return Result.NO_MATERIAL;
         }
-        if (step.gold > 0 && economy != null && economy.getBalance(p) < step.gold) return Result.NO_GOLD;
+        if (gold > 0 && economy != null && economy.getBalance(p) < gold) return Result.NO_GOLD;
 
         // 소모
         for (Map.Entry<String, Integer> m : step.materials.entrySet()) {
             ItemStack mat = mats.get(m.getKey());
             if (mat != null && m.getValue() > 0) takeMaterial(p, mat, m.getValue());
         }
-        if (step.gold > 0 && economy != null) economy.withdrawPlayer(p, step.gold);
+        if (gold > 0 && economy != null) economy.withdrawPlayer(p, gold);
 
         // 처음이면 원래 스탯 저장
         saveBase(item);
@@ -246,6 +296,19 @@ public final class UpgradeService {
         RpgItems.setLevelReq(item, levelReqAt(item, level));
         RpgItems.setEnhance(item, level);
         setFails(item, 0);
+    }
+
+    /** 원래(+0) 스탯을 이 값으로 덮어써요 (자동 장비 적용용) */
+    public void setBase(ItemStack item, Map<Stat, Double> stats, int levelReq) {
+        ItemMeta meta = item.getItemMeta();
+        PersistentDataContainer pdc = meta.getPersistentDataContainer();
+        for (NamespacedKey k : baseStatKeys.values()) pdc.remove(k);
+        for (Map.Entry<Stat, Double> e : stats.entrySet()) {
+            pdc.set(baseStatKeys.get(e.getKey()), PersistentDataType.DOUBLE, e.getValue());
+        }
+        pdc.set(baseLevelKey, PersistentDataType.INTEGER, levelReq);
+        pdc.set(baseSavedKey, PersistentDataType.BYTE, (byte) 1);
+        item.setItemMeta(meta);
     }
 
     private void saveBase(ItemStack item) {

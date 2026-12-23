@@ -96,8 +96,13 @@ public final class UpgradeGui implements InventoryHolder {
         int cur = svc.level(item);
         int max = plugin.config().maxLevel();
         boolean isMax = cur >= max;
+        UpgradeService.PromoteInfo promo = isMax ? svc.promoteInfo(item) : null;
+        if (promo != null) {
+            sendPromoteState(p, sb, selIdx, item, cur, max, promo);
+            return;
+        }
         UpgradeConfig.Step step = isMax ? null : plugin.config().step(cur + 1);
-        double gold = step == null ? 0 : step.gold;
+        double gold = step == null ? 0 : svc.goldFor(item, step);
         double bal = svc.balance(p);
         boolean goldOk = step == null || gold <= 0 || !svc.hasEconomy() || bal >= gold;
 
@@ -134,6 +139,36 @@ public final class UpgradeGui implements InventoryHolder {
           .append('|').append(svc.levelReqAt(item, cur)).append('|').append(svc.levelReqAt(item, isMax ? cur : cur + 1))
           .append('|').append(mats).append('|').append(stats)
           .append('|').append(!isMax && goldOk && matsOk ? 1 : 0);
+        CHRPGCore.get().clientChannel().send(p, sb.toString());
+    }
+
+    /**
+     * 승급 가능한 +최대 무기: 클라 모드 화면에는 "강화 하기" 대신 승급으로 보내요 (확률 100%, 승급 골드, 승급 후 능력치).
+     * 마지막에 |1 (승급 표시) 을 붙여요. 예전 모드는 이 칸을 무시해요.
+     */
+    private void sendPromoteState(Player p, StringBuilder sb, int selIdx, ItemStack item, int cur, int max,
+                                  UpgradeService.PromoteInfo promo) {
+        UpgradeService svc = plugin.service();
+        double bal = svc.balance(p);
+        boolean goldOk = promo.gold() <= 0 || !svc.hasEconomy() || bal >= promo.gold();
+        StringBuilder stats = new StringBuilder();
+        var before = svc.statsAt(item, cur);
+        var after = svc.promotedStats(promo);
+        for (Stat s : Stat.values()) {
+            if (s.hidden()) continue;
+            if (!before.containsKey(s) && !after.containsKey(s)) continue;
+            if (stats.length() > 0) stats.append(';');
+            stats.append(s.display()).append(',').append(s.format(before.getOrDefault(s, 0.0)))
+                 .append(',').append(s.format(after.getOrDefault(s, 0.0)));
+        }
+        sb.append('|').append(selIdx).append('|').append(cur).append('|').append(max).append("|0")
+          .append("|100|0|0")
+          .append('|').append(Math.round(promo.gold())).append('|').append(Math.round(bal)).append('|').append(goldOk ? 1 : 0)
+          .append('|').append(svc.hasEconomy() ? 1 : 0)
+          .append("|0|0")
+          .append('|').append('|').append(stats)
+          .append('|').append(goldOk ? 1 : 0)
+          .append("|1");
         CHRPGCore.get().clientChannel().send(p, sb.toString());
     }
 
@@ -186,6 +221,13 @@ public final class UpgradeGui implements InventoryHolder {
         boolean isMax = cur >= max;
         UpgradeConfig.Step step = isMax ? null : plugin.config().step(cur + 1);
 
+        // +최대 강화 → 승급
+        UpgradeService.PromoteInfo promo = isMax ? svc.promoteInfo(item) : null;
+        if (promo != null) {
+            renderPromote(p, item, cur, promo);
+            return;
+        }
+
         // 확률 · 대장장이의 의지
         if (isMax) {
             inventory.setItem(INFO, simple(Material.NETHER_STAR, "&6최대 강화 (+" + cur + ")", List.of("&7더 이상 강화할 수 없어요.")));
@@ -234,16 +276,17 @@ public final class UpgradeGui implements InventoryHolder {
         boolean goldOk = true;
         if (!isMax) {
             List<String> lore = new ArrayList<>();
-            if (step.gold <= 0) {
+            double needGold = svc.goldFor(item, step);
+            if (needGold <= 0) {
                 lore.add("&7골드가 들지 않아요.");
             } else if (!svc.hasEconomy()) {
                 lore.add("&8(서버에 Vault 경제가 없어서 골드를 쓰지 않아요)");
             } else {
                 double bal = svc.balance(p);
-                goldOk = bal >= step.gold;
+                goldOk = bal >= needGold;
                 lore.add((goldOk ? "&a" : "&c") + "보유 " + money(bal));
             }
-            inventory.setItem(GOLD, simple(Material.GOLD_INGOT, "&6소모 골드 &f" + money(step.gold), lore));
+            inventory.setItem(GOLD, simple(Material.GOLD_INGOT, "&6소모 골드 &f" + money(svc.goldFor(item, step)), lore));
         }
 
         // 강화 전 / 후
@@ -264,6 +307,46 @@ public final class UpgradeGui implements InventoryHolder {
         } else {
             inventory.setItem(BUTTON, simple(Material.ANVIL, "&a&l강화 하기",
                     List.of("&7성공 확률 &e" + fmt(svc.chanceNow(item)) + "%", "", "&e클릭!")));
+        }
+    }
+
+    /** 승급 화면 (상자): 정보 · 골드 · 승급 전/후 · 승급 하기 */
+    private void renderPromote(Player p, ItemStack item, int cur, UpgradeService.PromoteInfo promo) {
+        UpgradeService svc = plugin.service();
+        String toName = promo.to().name != null ? promo.to().name : promo.to().id;
+        inventory.setItem(INFO, simple(Material.NETHER_STAR, "&6&l승급 가능!", List.of(
+                "&7+" + cur + " 최대 강화를 달성했어요.",
+                "",
+                "&f" + promo.from().tier + " &7→ &e" + promo.to().tier,
+                "&7받는 무기: &f" + toName + " &7(+0)",
+                "",
+                "&a승급은 100% 성공해요.",
+                "&8강화 수치는 +0 부터 다시 시작해요.")));
+
+        boolean goldOk = true;
+        List<String> lore = new ArrayList<>();
+        if (promo.gold() <= 0) {
+            lore.add("&7골드가 들지 않아요.");
+        } else if (!svc.hasEconomy()) {
+            lore.add("&8(서버에 Vault 경제가 없어서 골드를 쓰지 않아요)");
+        } else {
+            double bal = svc.balance(p);
+            goldOk = bal >= promo.gold();
+            lore.add((goldOk ? "&a" : "&c") + "보유 " + money(bal));
+        }
+        inventory.setItem(GOLD, simple(Material.GOLD_INGOT, "&6승급 골드 &f" + money(promo.gold()), lore));
+
+        var before = svc.statsAt(item, cur);
+        inventory.setItem(BEFORE, statsItem(Material.BOOK, "&7승급 전 능력치 (+" + cur + ")", 0, before, null));
+        inventory.setItem(ARROW, simple(Material.SPECTRAL_ARROW, "&f→", List.of()));
+        inventory.setItem(AFTER, statsItem(Material.ENCHANTED_BOOK, "&e승급 후 능력치 (" + promo.to().tier + " +0)",
+                0, svc.promotedStats(promo), before));
+
+        if (!goldOk) {
+            inventory.setItem(BUTTON, simple(Material.BARRIER, "&c승급 하기", List.of("&c골드가 부족해요.")));
+        } else {
+            inventory.setItem(BUTTON, simple(Material.BEACON, "&e&l승급 하기",
+                    List.of("&7" + promo.from().tier + " → " + promo.to().tier, "", "&e클릭!")));
         }
     }
 

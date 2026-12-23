@@ -45,7 +45,10 @@ public final class AdminListener implements Listener {
             case MAIN -> {
                 if (slot < 45 && slot + 1 <= cfg.maxLevel()) open(p, AdminGui.Page.STEP, slot + 1);
                 else if (slot == AdminGui.MAIN_JOBS) open(p, AdminGui.Page.JOBS, 0);
-                else if (slot == AdminGui.MAIN_APPRAISE) org.bukkit.Bukkit.getScheduler().runTask(plugin, () -> plugin.openAppraise(p, true));
+                else if (slot == AdminGui.MAIN_AUTO) {
+                    int n = plugin.auto().scanAll(true);
+                    plugin.msg(p, "장비 " + n + "개에 다시 적용했어요.");
+                }
                 else if (slot == AdminGui.MAIN_MATS) open(p, AdminGui.Page.MATERIALS, 0);
                 else if (slot == AdminGui.MAIN_MAX) {
                     numberInput(p, click, 1, 5, cfg.maxLevel(), "최대 강화 단계",

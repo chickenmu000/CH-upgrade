@@ -30,8 +30,8 @@ import java.util.stream.Collectors;
  */
 public final class Commands implements TabExecutor {
 
-    private static final List<String> SUBS = List.of("감정", "단계", "정보", "재료등록", "재료목록", "재료삭제", "재료받기",
-            "직업", "최대", "강화", "리로드");
+    private static final List<String> SUBS = List.of("단계", "정보", "재료등록", "재료목록", "재료삭제", "재료받기",
+            "직업", "최대", "강화", "장비적용", "장비갱신", "아이디", "리로드");
     private static final List<String> FIELDS = List.of("확률", "골드", "의지", "레벨", "재료");
 
     private final CHUpgrade plugin;
@@ -42,11 +42,6 @@ public final class Commands implements TabExecutor {
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (command.getName().equals("감정")) {
-            if (sender instanceof Player p) plugin.openAppraise(p, false);
-            else sender.sendMessage("플레이어만 쓸 수 있어요.");
-            return true;
-        }
         if (command.getName().equals("강화")) {
             if (sender instanceof Player p) plugin.open(p);
             else sender.sendMessage("플레이어만 쓸 수 있어요.");
@@ -194,14 +189,34 @@ public final class Commands implements TabExecutor {
                     p.getInventory().setItemInMainHand(hand);
                     plugin.msg(sender, "&a손에 든 무기를 +" + RpgItems.getEnhance(hand) + " 로 맞췄어요.");
                 }
-                case "감정" -> {
-                    if (sender instanceof Player p) plugin.openAppraise(p, true);
+                case "장비적용" -> {
+                    // 손에 든 ItemsAdder 장비에 지금 설정을 바로 적용 (도장이 같아도 다시)
+                    Player p = player(sender);
+                    if (p == null) return true;
+                    ItemStack hand = p.getInventory().getItemInMainHand().clone();
+                    String id = plugin.auto().idOf(hand);
+                    if (plugin.auto().apply(hand, true)) {
+                        p.getInventory().setItemInMainHand(hand);
+                        plugin.msg(sender, "&a적용했어요: &f" + id);
+                    } else {
+                        plugin.msg(sender, "&cconfig.yml items 에 없는 아이템이에요. &7(ID: " + (id == null ? "ItemsAdder 아이템 아님" : id) + ")");
+                    }
+                }
+                case "장비갱신" -> {
+                    int n = plugin.auto().scanAll(true);
+                    plugin.msg(sender, "&a접속 중인 플레이어 장비 " + n + "개에 다시 적용했어요.");
+                }
+                case "아이디" -> {
+                    Player p = player(sender);
+                    if (p == null) return true;
+                    String id = ItemsAdderHook.idOf(p.getInventory().getItemInMainHand());
+                    plugin.msg(sender, id == null ? "&7손에 든 아이템은 ItemsAdder 아이템이 아니에요." : "&f" + id);
                 }
                 case "리로드" -> {
-                    plugin.appraise().config().load();
                     cfg.load();
                     plugin.service().hookEconomy();
-                    plugin.msg(sender, "&a다시 불러왔어요.");
+                    int n = plugin.auto().scanAll(false);
+                    plugin.msg(sender, "&a다시 불러왔어요. &7(바뀐 장비 " + n + "개 다시 적용)");
                 }
                 default -> plugin.msg(sender, "&7/강화관리 " + String.join(" | ", SUBS));
             }
