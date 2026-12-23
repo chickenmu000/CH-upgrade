@@ -39,7 +39,8 @@ public final class UpgradeListener implements Listener {
         UpgradeService.Result r = plugin.service().attempt(p, gui.selected(), gui.selectedSnapshot());
         if (gui.modded() && (r == UpgradeService.Result.SUCCESS || r == UpgradeService.Result.FAIL
                 || r == UpgradeService.Result.PROMOTED)) {
-            com.ch.rpgcore.CHRPGCore.get().clientChannel().send(p, "upg_result|" + (r == UpgradeService.Result.FAIL ? 0 : 1));
+            com.ch.rpgcore.CHRPGCore.get().clientChannel().send(p, "upg_result|" + (r == UpgradeService.Result.FAIL ? 0 : 1)
+                    + (r == UpgradeService.Result.PROMOTED ? "|promote" : ""));
         }
         switch (r) {
             case SUCCESS -> {
