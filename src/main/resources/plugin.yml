@@ -1,5 +1,5 @@
 name: CH-upgrade
-version: '1.4.1'
+version: '1.4.2'
 main: com.ch.upgrade.CHUpgrade
 api-version: '1.21'
 depend: [CH-RPGcore]
@@ -14,7 +14,7 @@ commands:
   강화관리:
     description: 강화 설정 (관리자)
     aliases: [upgradeadmin]
-    usage: /강화관리 <단계|재료등록|재료목록|재료삭제|재료받기|직업|최대|정보|강화|장비적용|장비갱신|아이디|리로드>
+    usage: /강화관리 <단계|재료등록|재료목록|재료삭제|재료받기|직업|최대|정보|강화|지급|장비적용|장비갱신|아이디|리로드>
     permission: chupgrade.admin
 
 permissions:

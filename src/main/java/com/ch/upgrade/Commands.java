@@ -1,7 +1,9 @@
 package com.ch.upgrade;
 
+import com.ch.rpgcore.equip.ItemType;
 import com.ch.rpgcore.equip.WeaponType;
 import com.ch.rpgcore.item.RpgItems;
+import org.bukkit.Bukkit;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.command.TabExecutor;
@@ -31,7 +33,9 @@ import java.util.stream.Collectors;
 public final class Commands implements TabExecutor {
 
     private static final List<String> SUBS = List.of("단계", "정보", "재료등록", "재료목록", "재료삭제", "재료받기",
-            "직업", "최대", "강화", "장비적용", "장비갱신", "아이디", "리로드");
+            "직업", "최대", "강화", "지급", "장비적용", "장비갱신", "아이디", "리로드");
+    private static final List<String> GIVE_KINDS = List.of("활", "검", "스태프", "힐링스태프",
+            "투구", "흉갑", "레깅스", "부츠", "방어구세트");
     private static final List<String> FIELDS = List.of("확률", "골드", "의지", "레벨", "재료");
 
     private final CHUpgrade plugin;
@@ -202,6 +206,7 @@ public final class Commands implements TabExecutor {
                         plugin.msg(sender, "&cconfig.yml items 에 없는 아이템이에요. &7(ID: " + (id == null ? "ItemsAdder 아이템 아님" : id) + ")");
                     }
                 }
+                case "지급" -> give(sender, args);
                 case "장비갱신" -> {
                     int n = plugin.auto().scanAll(true);
                     plugin.msg(sender, "&a접속 중인 플레이어 장비 " + n + "개에 다시 적용했어요.");
@@ -245,6 +250,88 @@ public final class Commands implements TabExecutor {
         return new int[]{n, n};
     }
 
+    /**
+     * /강화관리 지급 <플레이어> <등급> <종류> [강화]
+     *   종류: 활 / 검 / 스태프 / 힐링스태프 / 투구 / 흉갑 / 레깅스 / 부츠 / 방어구세트
+     */
+    private void give(CommandSender sender, String[] args) {
+        if (args.length < 4) {
+            plugin.msg(sender, "&7/강화관리 지급 <플레이어> <등급> <종류> [강화]");
+            plugin.msg(sender, "&7종류: " + String.join(" / ", GIVE_KINDS));
+            return;
+        }
+        Player target = Bukkit.getPlayerExact(args[1]);
+        if (target == null) {
+            plugin.msg(sender, "&c접속 중인 플레이어가 아니에요: " + args[1]);
+            return;
+        }
+        String tier = args[2];
+        if (plugin.config().tier(tier) == null) {
+            List<String> names = new ArrayList<>();
+            for (UpgradeConfig.Tier t : plugin.config().tiers()) names.add(t.name);
+            plugin.msg(sender, "&c등급을 확인해 주세요: " + String.join(" / ", names));
+            return;
+        }
+        // 종류 (띄어 쓴 "힐링 스태프" 도 받아요) + 마지막 숫자 = 강화
+        List<String> rest = new ArrayList<>(Arrays.asList(args).subList(3, args.length));
+        int level = 0;
+        if (rest.size() > 1 && rest.get(rest.size() - 1).matches("\\+?\\d+")) {
+            level = Integer.parseInt(rest.remove(rest.size() - 1).replace("+", ""));
+        }
+        String kind = String.join("", rest);
+
+        List<ItemType> armor = switch (kind) {
+            case "투구", "모자", "헬멧" -> List.of(ItemType.HAT);
+            case "흉갑", "상의", "갑옷" -> List.of(ItemType.TOP);
+            case "레깅스", "하의", "바지" -> List.of(ItemType.BOTTOM);
+            case "부츠", "신발" -> List.of(ItemType.SHOES);
+            case "방어구세트", "방어구", "세트" -> List.of(ItemType.HAT, ItemType.TOP, ItemType.BOTTOM, ItemType.SHOES);
+            default -> null;
+        };
+        WeaponType weapon = armor == null ? WeaponType.parse(kind) : null;
+        if (armor == null && weapon == null) {
+            plugin.msg(sender, "&c종류를 확인해 주세요: " + String.join(" / ", GIVE_KINDS));
+            return;
+        }
+
+        List<UpgradeConfig.ItemDef> defs = new ArrayList<>();
+        for (UpgradeConfig.ItemDef d : plugin.config().items().values()) {
+            if (!tier.equals(d.tier)) continue;
+            if (weapon != null && d.type == ItemType.WEAPON && d.weapon == weapon) defs.add(d);
+            if (armor != null && armor.contains(d.type)) defs.add(d);
+        }
+        if (defs.isEmpty()) {
+            plugin.msg(sender, "&cconfig.yml items 에 " + tier + " " + kind + " 가 없어요.");
+            return;
+        }
+        if (weapon != null) defs = defs.subList(0, 1);
+        defs.sort(Comparator.comparingInt(d -> d.type.ordinal()));
+
+        int given = 0;
+        for (UpgradeConfig.ItemDef d : defs) {
+            ItemStack item = ItemsAdderHook.create(d.id);
+            if (item == null) {
+                plugin.msg(sender, "&cItemsAdder 에서 아이템을 만들 수 없어요: &f" + d.id);
+                continue;
+            }
+            plugin.auto().apply(item, true);
+            if (d.type == ItemType.WEAPON && level > 0) {
+                plugin.service().setLevelDirect(item, Math.min(level, plugin.config().maxLevel()));
+            }
+            for (ItemStack left : target.getInventory().addItem(item).values()) {
+                target.getWorld().dropItemNaturally(target.getLocation(), left);
+            }
+            given++;
+        }
+        if (given > 0) {
+            String what = weapon != null
+                    ? tier + "의 " + weapon.korean() + (level > 0 ? " +" + Math.min(level, plugin.config().maxLevel()) : "")
+                    : tier + " 방어구 " + given + "개";
+            plugin.msg(sender, "&a" + target.getName() + " 에게 " + what + " 지급했어요.");
+            if (!sender.equals(target)) plugin.msg(target, "&a" + what + " 을(를) 받았어요.");
+        }
+    }
+
     private Player player(CommandSender s) {
         if (s instanceof Player p) return p;
         s.sendMessage("플레이어만 쓸 수 있어요.");
@@ -257,6 +344,10 @@ public final class Commands implements TabExecutor {
         if (!command.getName().equals("강화관리")) return out;
         if (args.length == 1) out.addAll(SUBS);
         else if (args.length == 2 && args[0].equals("직업")) for (WeaponType w : WeaponType.values()) out.add(w.korean());
+        else if (args.length == 2 && args[0].equals("지급")) for (Player p : Bukkit.getOnlinePlayers()) out.add(p.getName());
+        else if (args.length == 3 && args[0].equals("지급")) for (UpgradeConfig.Tier t : plugin.config().tiers()) out.add(t.name);
+        else if (args.length == 4 && args[0].equals("지급")) out.addAll(GIVE_KINDS);
+        else if (args.length == 5 && args[0].equals("지급")) out.addAll(List.of("0", "10", "15", "20"));
         else if (args.length == 2 && (args[0].equals("재료삭제") || args[0].equals("재료받기"))) out.addAll(plugin.config().materials().keySet());
         else if (args.length == 3 && args[0].equals("단계")) out.addAll(FIELDS);
         else if (args.length == 4 && args[0].equals("단계") && args[2].equals("재료")) out.addAll(plugin.config().materials().keySet());
