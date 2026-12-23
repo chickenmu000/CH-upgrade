@@ -37,7 +37,7 @@ public final class AutoEquip implements Listener {
         stampKey = new NamespacedKey(plugin, "auto");
         tierKey = new NamespacedKey(plugin, "tier");
         idKey = new NamespacedKey(plugin, "item_id");
-        Bukkit.getScheduler().runTaskTimer(plugin, this::scanAll, 100L, 40L);
+        Bukkit.getScheduler().runTaskTimer(plugin, () -> tick(), 100L, 40L);
     }
 
     // ── 읽기 ──────────────────────────────────────────────────────────
@@ -153,7 +153,7 @@ public final class AutoEquip implements Listener {
         return n;
     }
 
-    private void scanAll() {
+    private void tick() {
         if (!plugin.config().autoApply() || plugin.config().items().isEmpty()) return;
         scanAll(false);
     }
