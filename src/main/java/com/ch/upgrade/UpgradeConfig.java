@@ -55,6 +55,7 @@ public final class UpgradeConfig {
     private final EnumMap<WeaponType, Double> weaponMultiplier = new EnumMap<>(WeaponType.class);
     private final EnumMap<ItemType, Double> armorSplit = new EnumMap<>(ItemType.class);
     private boolean autoApply = true;
+    private boolean untradeable = true;
     private int maxLevel = 20;
 
     public UpgradeConfig(CHUpgrade plugin) {
@@ -173,6 +174,7 @@ public final class UpgradeConfig {
 
     private void loadEquipment(org.bukkit.configuration.file.FileConfiguration c) {
         autoApply = c.getBoolean("auto-apply", true);
+        untradeable = c.getBoolean("untradeable", true);
 
         tiers.clear();
         ConfigurationSection ts = c.getConfigurationSection("tiers");
@@ -249,6 +251,7 @@ public final class UpgradeConfig {
     }
 
     public boolean autoApply() { return autoApply; }
+    public boolean untradeable() { return untradeable; }
     public Map<String, ItemDef> items() { return items; }
     public ItemDef item(String id) { return id == null ? null : items.get(normalizeId(id)); }
     public Tier tier(String name) { return name == null ? null : tiers.get(name); }
@@ -285,7 +288,7 @@ public final class UpgradeConfig {
     public String stamp(ItemDef def) {
         Tier t = tier(def.tier);
         StringBuilder sb = new StringBuilder();
-        sb.append(def.tier).append('|').append(def.type).append('|').append(def.weapon).append('|').append(def.name)
+        sb.append(untradeable).append('|').append(def.tier).append('|').append(def.type).append('|').append(def.weapon).append('|').append(def.name)
           .append('|').append(t.attack).append('|').append(t.armorHealth).append('|').append(t.grade)
           .append('|').append(weaponMultiplier(def.weapon)).append('|').append(armorSplit(def.type));
         for (int i = 1; i <= maxLevel; i++) sb.append(',').append(multiplierAt(def.weapon, i));

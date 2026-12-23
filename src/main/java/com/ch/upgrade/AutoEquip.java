@@ -104,6 +104,7 @@ public final class AutoEquip implements Listener {
             RpgItems.setStat(item, e.getKey(), e.getValue());
         }
         RpgItems.setLevelReq(item, 0);
+        if (plugin.config().untradeable()) RpgItems.setUntradeable(item, true);
 
         ItemMeta meta = item.getItemMeta();
         PersistentDataContainer pdc = meta.getPersistentDataContainer();
