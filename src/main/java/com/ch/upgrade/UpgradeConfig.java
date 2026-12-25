@@ -56,6 +56,8 @@ public final class UpgradeConfig {
     private final EnumMap<ItemType, Double> armorSplit = new EnumMap<>(ItemType.class);
     private boolean autoApply = true;
     private boolean untradeable = true;
+    /** 방어구 강화 · 승급 골드 배율 (무기보다 비싸게) */
+    private double armorCost = 1.5;
     private int maxLevel = 20;
 
     public UpgradeConfig(CHUpgrade plugin) {
@@ -66,6 +68,7 @@ public final class UpgradeConfig {
         plugin.reloadConfig();
         var c = plugin.getConfig();
         maxLevel = Math.max(1, c.getInt("max-level", 20));
+        armorCost = Math.max(0, c.getDouble("armor-cost-multiplier", 1.5));
 
         jobPercent.clear();
         ConfigurationSection jp = c.getConfigurationSection("job-percent");
@@ -252,6 +255,18 @@ public final class UpgradeConfig {
 
     public boolean autoApply() { return autoApply; }
     public boolean untradeable() { return untradeable; }
+    public double armorCost() { return armorCost; }
+
+    /** 방어구 승급: 같은 부위의 다음 등급 방어구 (없으면 null) */
+    public ItemDef nextArmor(ItemDef from) {
+        if (from == null || from.type == ItemType.WEAPON) return null;
+        List<String> order = new ArrayList<>(tiers.keySet());
+        int i = order.indexOf(from.tier);
+        if (i < 0 || i + 1 >= order.size()) return null;
+        String nt = order.get(i + 1);
+        for (ItemDef d : items.values()) if (d.type == from.type && nt.equals(d.tier)) return d;
+        return null;
+    }
     public Map<String, ItemDef> items() { return items; }
     public ItemDef item(String id) { return id == null ? null : items.get(normalizeId(id)); }
     public Tier tier(String name) { return name == null ? null : tiers.get(name); }

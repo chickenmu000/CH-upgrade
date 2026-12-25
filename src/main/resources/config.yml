@@ -11,6 +11,10 @@ max-level: 20
 # 부위·무기 종류·등급·이름·스탯을 넣어요. config 를 바꾸면 들고 있는 장비도 자동으로 다시 계산.
 auto-apply: true
 
+# 방어구도 무기처럼 +20 까지 강화하고 +20 에서 같은 부위 다음 등급 방어구로 승급해요.
+# 방어구 강화 · 승급 골드 = 무기 비용 × 이 배율 (체력 상승률은 아래 percent 표 그대로: +20 = 2배)
+armor-cost-multiplier: 1.5
+
 # 자동 적용·지급·승급하는 장비에 거래 불가 붙이기 (버리기·상자 넣기 금지, 죽어도 안 떨어짐)
 untradeable: true
 
@@ -54,7 +58,7 @@ levels:
 #   gold-multiplier: 강화 골드 배율
 #   promote-gold:    +20 → 다음 등급 승급 비용 (100% 성공, +0 부터 다시)
 #   attack:          무기 +0 공격력 (스태프·힐링 스태프는 마력) = 이전 등급 +20 × 1.1
-#   armor-health:    방어구 4부위 체력 합계 (기본 체력 100 별도)
+#   armor-health:    방어구 4부위 +0 체력 합계 (기본 체력 100 별도). 강화하면 percent 표대로 올라요
 #   grade:           CH-RPGcore 등급 (이름 색) 커먼/언커먼/레어/에픽/레전더리/미식
 tiers:
   도전자: {gold-multiplier: 1.0,  promote-gold: 50000,  attack: 100,  armor-health: 400,  grade: 언커먼}
@@ -121,7 +125,7 @@ items:
   "elitecreatures:cleric_assortment-pickaxe":
     {tier: 초월자, type: 무기, weapon: 힐링 스태프, name: "초월자의 힐링 스태프", next: 없음}
 
-  # ── 방어구 (강화·승급 없음, 등급 체력만) ──
+  # ── 방어구 (+20 강화 → 같은 부위 다음 등급으로 승급) ──
   "elitecreatures:goblin_assortment-helmet":
     {tier: 도전자, type: 모자, name: "도전자의 투구"}
   "elitecreatures:goblin_assortment-chestplate":

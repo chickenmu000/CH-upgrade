@@ -57,13 +57,13 @@ public final class UpgradeListener implements Listener {
             case PROMOTED -> {
                 p.playSound(p.getLocation(), Sound.UI_TOAST_CHALLENGE_COMPLETE, 0.8f, 1.0f);
                 p.getWorld().spawnParticle(Particle.END_ROD, p.getLocation().add(0, 1, 0), 60, 0.5, 0.8, 0.5, 0.05);
-                plugin.actionBar(p, "&6&l승급 성공! &e다음 등급 무기를 얻었어요.");
+                plugin.actionBar(p, "&6&l승급 성공! &e다음 등급 장비를 얻었어요.");
             }
-            case NO_NEXT -> plugin.actionBar(p, "&c다음 등급 무기를 만들 수 없어요. (ItemsAdder ID 확인)");
+            case NO_NEXT -> plugin.actionBar(p, "&c다음 등급 장비를 만들 수 없어요. (ItemsAdder ID 확인)");
             case MAX -> plugin.actionBar(p, "&7이미 최대 강화예요.");
             case NO_GOLD -> plugin.actionBar(p, "&c골드가 부족해요.");
             case NO_MATERIAL -> plugin.actionBar(p, "&c재료가 부족해요.");
-            case NOT_WEAPON, CHANGED -> plugin.actionBar(p, "&7무기가 바뀌었어요. 다시 골라 주세요.");
+            case NOT_WEAPON, CHANGED -> plugin.actionBar(p, "&7장비가 바뀌었어요. 다시 골라 주세요.");
         }
         gui.render();
     }

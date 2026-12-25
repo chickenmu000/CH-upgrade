@@ -206,8 +206,8 @@ public final class UpgradeGui implements InventoryHolder {
 
         if (selected == null) {
             selectedSnapshot = null;
-            inventory.setItem(SELECTED, simple(Material.BARRIER, "&7강화할 무기가 없어요",
-                    List.of("&8RPG 무기(장비)를 인벤토리에 넣거나", "&8장비창에 끼면 여기에 나와요.")));
+            inventory.setItem(SELECTED, simple(Material.BARRIER, "&7강화할 장비가 없어요",
+                    List.of("&8RPG 무기·방어구를 인벤토리에 넣거나", "&8장비창에 끼면 여기에 나와요.")));
             return;
         }
 
@@ -318,7 +318,7 @@ public final class UpgradeGui implements InventoryHolder {
                 "&7+" + cur + " 최대 강화를 달성했어요.",
                 "",
                 "&f" + promo.from().tier + " &7→ &e" + promo.to().tier,
-                "&7받는 무기: &f" + toName + " &7(+0)",
+                "&7받는 장비: &f" + toName + " &7(+0)",
                 "",
                 "&a승급은 100% 성공해요.",
                 "&8강화 수치는 +0 부터 다시 시작해요.")));

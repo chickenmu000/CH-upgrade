@@ -33,9 +33,22 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class UpgradeService {
 
     /** 무기가 어디 있는지: 인벤토리 칸 번호, 또는 -1 = 장비창 무기 칸 */
+    /** invSlot >= 0: 인벤토리 칸 · -1 무기 / -2 모자 / -3 상의 / -4 하의 / -5 신발 (장비창) */
     public record Source(int invSlot) {
         public boolean equipped() { return invSlot < 0; }
+
+        public EquipSlot slot() {
+            return switch (invSlot) {
+                case -2 -> EquipSlot.HAT;
+                case -3 -> EquipSlot.TOP;
+                case -4 -> EquipSlot.BOTTOM;
+                case -5 -> EquipSlot.SHOES;
+                default -> EquipSlot.WEAPON;
+            };
+        }
     }
+
+    private static final int[] EQUIPPED = {-1, -2, -3, -4, -5};
 
     public enum Result { SUCCESS, FAIL, MAX, NO_GOLD, NO_MATERIAL, NOT_WEAPON, CHANGED, PROMOTED, NO_NEXT }
 
@@ -74,15 +87,27 @@ public final class UpgradeService {
         return RpgItems.getType(item) == ItemType.WEAPON;
     }
 
+    public static boolean isArmor(ItemStack item) {
+        ItemType t = RpgItems.getType(item);
+        return t == ItemType.HAT || t == ItemType.TOP || t == ItemType.BOTTOM || t == ItemType.SHOES;
+    }
+
+    /** 강화할 수 있는 장비: 무기 · 강화 설정에 있는 방어구 */
+    public boolean upgradeable(ItemStack item) {
+        if (item == null || item.getType().isAir() || RpgItems.isCombatCopy(item)) return false;
+        if (isWeapon(item)) return true;
+        return isArmor(item) && plugin.config().item(plugin.auto().idOf(item)) != null;
+    }
+
     public ItemStack read(Player p, Source src) {
-        if (src.equipped()) return CHRPGCore.get().equipment().get(p.getUniqueId(), EquipSlot.WEAPON);
+        if (src.equipped()) return CHRPGCore.get().equipment().get(p.getUniqueId(), src.slot());
         ItemStack it = p.getInventory().getItem(src.invSlot());
         return it == null ? null : it.clone();
     }
 
     private void write(Player p, Source src, ItemStack item) {
         if (src.equipped()) {
-            CHRPGCore.get().equipment().set(p.getUniqueId(), EquipSlot.WEAPON, item);
+            CHRPGCore.get().equipment().set(p.getUniqueId(), src.slot(), item);
             CHRPGCore.get().stats().recalc(p);
             CHRPGCore.get().skillEngine().sendSlots(p);
         } else {
@@ -93,11 +118,11 @@ public final class UpgradeService {
     /** 강화창 왼쪽 목록: 장비창 무기 + 인벤토리 무기 */
     public List<Source> weapons(Player p) {
         List<Source> out = new ArrayList<>();
-        if (isWeapon(read(p, new Source(-1)))) out.add(new Source(-1));
+        for (int e : EQUIPPED) if (upgradeable(read(p, new Source(e)))) out.add(new Source(e));
         PlayerInventory inv = p.getInventory();
         for (int i = 0; i < 36; i++) {
             ItemStack it = inv.getItem(i);
-            if (isWeapon(it) && !RpgItems.isCombatCopy(it)) out.add(new Source(i));
+            if (upgradeable(it)) out.add(new Source(i));
         }
         return out;
     }
@@ -158,18 +183,23 @@ public final class UpgradeService {
     public double goldFor(ItemStack item, UpgradeConfig.Step step) {
         if (step == null) return 0;
         UpgradeConfig.Tier t = plugin.config().tier(plugin.auto().tierOf(item));
-        return Math.round(step.gold * (t == null ? 1 : t.goldMultiplier));
+        double armor = isArmor(item) ? plugin.config().armorCost() : 1;
+        return Math.round(step.gold * (t == null ? 1 : t.goldMultiplier) * armor);
     }
 
     /** +최대 강화이고 다음 등급 무기가 정해져 있으면 승급 정보, 아니면 null */
     public PromoteInfo promoteInfo(ItemStack item) {
-        if (item == null || !isWeapon(item) || level(item) < plugin.config().maxLevel()) return null;
+        if (!upgradeable(item) || level(item) < plugin.config().maxLevel()) return null;
         UpgradeConfig.ItemDef from = plugin.config().item(plugin.auto().idOf(item));
-        if (from == null || from.next == null) return null;
-        UpgradeConfig.ItemDef to = plugin.config().item(from.next);
+        if (from == null) return null;
+        // 무기: next 로 정한 무기 / 방어구: 같은 부위의 다음 등급 방어구
+        UpgradeConfig.ItemDef to = isWeapon(item)
+                ? (from.next == null ? null : plugin.config().item(from.next))
+                : plugin.config().nextArmor(from);
         if (to == null) return null;
         UpgradeConfig.Tier t = plugin.config().tier(from.tier);
-        return new PromoteInfo(from, to, t == null ? 0 : t.promoteGold);
+        double gold = t == null ? 0 : t.promoteGold * (isArmor(item) ? plugin.config().armorCost() : 1);
+        return new PromoteInfo(from, to, Math.round(gold));
     }
 
     /** 승급하면 받을 무기의 +0 스탯 */
@@ -180,7 +210,7 @@ public final class UpgradeService {
     /** 승급: 골드를 내고 다음 등급 무기(+0)로 바꿔요. 실패 없음. */
     public Result promote(Player p, Source src, ItemStack expected) {
         ItemStack item = read(p, src);
-        if (item == null || !isWeapon(item)) return Result.NOT_WEAPON;
+        if (!upgradeable(item)) return Result.NOT_WEAPON;
         if (expected != null && !item.isSimilar(expected)) return Result.CHANGED;
         PromoteInfo info = promoteInfo(item);
         if (info == null) return Result.MAX;
@@ -189,7 +219,7 @@ public final class UpgradeService {
         ItemStack next = ItemsAdderHook.create(info.to().id);
         if (next == null) return Result.NO_NEXT;
         plugin.auto().apply(next, true);
-        if (!isWeapon(next)) return Result.NO_NEXT;
+        if (!upgradeable(next)) return Result.NO_NEXT;
         if (RpgItems.isUntradeable(item)) RpgItems.setUntradeable(next, true);
 
         if (info.gold() > 0 && economy != null) economy.withdrawPlayer(p, info.gold());
@@ -243,7 +273,7 @@ public final class UpgradeService {
      */
     public Result attempt(Player p, Source src, ItemStack expected) {
         ItemStack item = read(p, src);
-        if (item == null || !isWeapon(item)) return Result.NOT_WEAPON;
+        if (!upgradeable(item)) return Result.NOT_WEAPON;
         if (expected != null && !item.isSimilar(expected)) return Result.CHANGED;
 
         int cur = level(item);

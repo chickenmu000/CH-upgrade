@@ -98,7 +98,7 @@ public final class AutoEquip implements Listener {
 
         // 원래(+0) 스탯을 등급 수치로 저장하고, 지금 강화 단계에 맞춰 다시 계산
         plugin.service().setBase(item, baseStatsFor(def), 0);
-        int lv = def.type == ItemType.WEAPON ? RpgItems.getEnhance(item) : 0;
+        int lv = RpgItems.getEnhance(item); // 무기 · 방어구 모두 강화 단계 유지
         for (Stat s : Stat.values()) RpgItems.setStat(item, s, 0);
         for (Map.Entry<Stat, Double> e : plugin.service().statsAt(item, lv).entrySet()) {
             RpgItems.setStat(item, e.getKey(), e.getValue());

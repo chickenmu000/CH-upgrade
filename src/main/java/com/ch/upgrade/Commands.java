@@ -185,13 +185,13 @@ public final class Commands implements TabExecutor {
                     if (p == null) return true;
                     int target = Integer.parseInt(args[1]);
                     ItemStack hand = p.getInventory().getItemInMainHand();
-                    if (!UpgradeService.isWeapon(hand)) {
-                        plugin.msg(sender, "&cRPG 무기를 손에 들어 주세요.");
+                    if (!plugin.service().upgradeable(hand)) {
+                        plugin.msg(sender, "&cRPG 무기·방어구를 손에 들어 주세요.");
                         return true;
                     }
                     plugin.service().setLevelDirect(hand, Math.max(0, Math.min(cfg.maxLevel(), target)));
                     p.getInventory().setItemInMainHand(hand);
-                    plugin.msg(sender, "&a손에 든 무기를 +" + RpgItems.getEnhance(hand) + " 로 맞췄어요.");
+                    plugin.msg(sender, "&a손에 든 장비를 +" + RpgItems.getEnhance(hand) + " 로 맞췄어요.");
                 }
                 case "장비적용" -> {
                     // 손에 든 ItemsAdder 장비에 지금 설정을 바로 적용 (도장이 같아도 다시)
