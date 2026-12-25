@@ -53,7 +53,42 @@ public final class UpgradeService {
     public enum Result { SUCCESS, FAIL, MAX, NO_GOLD, NO_MATERIAL, NOT_WEAPON, CHANGED, PROMOTED, NO_NEXT }
 
     /** 승급 정보: 지금 무기 → 다음 무기, 비용 */
-    public record PromoteInfo(UpgradeConfig.ItemDef from, UpgradeConfig.ItemDef to, double gold) {}
+    public record PromoteInfo(UpgradeConfig.ItemDef from, UpgradeConfig.ItemDef to, double gold, int essence) {}
+
+    private static final org.bukkit.NamespacedKey CHPLAY_MAT = new org.bukkit.NamespacedKey("ch-play", "material");
+
+    /** 심연 정수 (CH-Play 재료) 갯수 */
+    public int essence(Player p) {
+        int n = 0;
+        for (ItemStack it : p.getInventory().getStorageContents()) if (isEssence(it)) n += it.getAmount();
+        return n;
+    }
+
+    public static boolean isEssence(ItemStack it) {
+        return it != null && it.hasItemMeta()
+                && "abyss_essence".equals(it.getItemMeta().getPersistentDataContainer().get(CHPLAY_MAT, org.bukkit.persistence.PersistentDataType.STRING));
+    }
+
+    /** 화면에 보여줄 심연 정수 */
+    public static ItemStack essenceIcon(int n) {
+        ItemStack it = new ItemStack(org.bukkit.Material.ECHO_SHARD, Math.max(1, Math.min(64, n)));
+        var m = it.getItemMeta();
+        m.displayName(RpgItems.color("&5&l심연 정수"));
+        m.setItemModel(new org.bukkit.NamespacedKey("chplay", "abyss_essence"));
+        it.setItemMeta(m);
+        return it;
+    }
+
+    private void takeEssence(Player p, int n) {
+        ItemStack[] c = p.getInventory().getStorageContents();
+        for (int i = 0; i < c.length && n > 0; i++) {
+            if (!isEssence(c[i])) continue;
+            int take = Math.min(n, c[i].getAmount());
+            c[i].setAmount(c[i].getAmount() - take);
+            n -= take;
+            p.getInventory().setItem(i, c[i].getAmount() <= 0 ? null : c[i]);
+        }
+    }
 
     private final CHUpgrade plugin;
     private final NamespacedKey baseSavedKey, baseLevelKey, failsKey;
@@ -199,7 +234,7 @@ public final class UpgradeService {
         if (to == null) return null;
         UpgradeConfig.Tier t = plugin.config().tier(from.tier);
         double gold = t == null ? 0 : t.promoteGold * (isArmor(item) ? plugin.config().armorCost() : 1);
-        return new PromoteInfo(from, to, Math.round(gold));
+        return new PromoteInfo(from, to, Math.round(gold), t == null ? 0 : t.promoteEssence);
     }
 
     /** 승급하면 받을 무기의 +0 스탯 */
@@ -215,6 +250,7 @@ public final class UpgradeService {
         PromoteInfo info = promoteInfo(item);
         if (info == null) return Result.MAX;
         if (info.gold() > 0 && economy != null && economy.getBalance(p) < info.gold()) return Result.NO_GOLD;
+        if (info.essence() > 0 && essence(p) < info.essence()) return Result.NO_MATERIAL;
 
         ItemStack next = ItemsAdderHook.create(info.to().id);
         if (next == null) return Result.NO_NEXT;
@@ -223,6 +259,7 @@ public final class UpgradeService {
         if (RpgItems.isUntradeable(item)) RpgItems.setUntradeable(next, true);
 
         if (info.gold() > 0 && economy != null) economy.withdrawPlayer(p, info.gold());
+        if (info.essence() > 0) takeEssence(p, info.essence());
         write(p, src, next);
         return Result.PROMOTED;
     }

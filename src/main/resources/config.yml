@@ -60,10 +60,11 @@ levels:
 #   attack:          무기 +0 공격력 (스태프·힐링 스태프는 마력) = 이전 등급 +20 × 1.1
 #   armor-health:    방어구 4부위 +0 체력 합계 (기본 체력 100 별도). 강화하면 percent 표대로 올라요
 #   grade:           CH-RPGcore 등급 (이름 색) 커먼/언커먼/레어/에픽/레전더리/미식
+# promote-essence: 승급할 때 드는 심연 정수 (CH-Play 상급 제작대 재료)
 tiers:
-  도전자: {gold-multiplier: 1.0,  promote-gold: 50000,  attack: 100,  armor-health: 400,  grade: 언커먼}
-  숙련자: {gold-multiplier: 4.0,  promote-gold: 200000, attack: 220,  armor-health: 800,  grade: 레어}
-  장인:   {gold-multiplier: 15.2, promote-gold: 800000, attack: 484,  armor-health: 1520, grade: 에픽}
+  도전자: {gold-multiplier: 1.0,  promote-gold: 50000,  promote-essence: 0,  attack: 100,  armor-health: 400,  grade: 언커먼}
+  숙련자: {gold-multiplier: 4.0,  promote-gold: 200000, promote-essence: 1, attack: 220,  armor-health: 800,  grade: 레어}
+  장인:   {gold-multiplier: 15.2, promote-gold: 800000, promote-essence: 2, attack: 484,  armor-health: 1520, grade: 에픽}
   초월자: {gold-multiplier: 50.0, promote-gold: 0,      attack: 1065, armor-health: 2816, grade: 레전더리}
 
 # 직업별 무기 공격력 배율 (근접은 위험한 만큼, 메지션은 시전이 느린 만큼, 바드는 힐러라서)

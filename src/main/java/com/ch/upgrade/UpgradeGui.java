@@ -151,6 +151,9 @@ public final class UpgradeGui implements InventoryHolder {
         UpgradeService svc = plugin.service();
         double bal = svc.balance(p);
         boolean goldOk = promo.gold() <= 0 || !svc.hasEconomy() || bal >= promo.gold();
+        int ess = promo.essence(), have = svc.essence(p);
+        boolean essOk = have >= ess;
+        String mats = ess > 0 ? MATS[0] + "," + have + "," + ess : "";
         StringBuilder stats = new StringBuilder();
         var before = svc.statsAt(item, cur);
         var after = svc.promotedStats(promo);
@@ -166,8 +169,8 @@ public final class UpgradeGui implements InventoryHolder {
           .append('|').append(Math.round(promo.gold())).append('|').append(Math.round(bal)).append('|').append(goldOk ? 1 : 0)
           .append('|').append(svc.hasEconomy() ? 1 : 0)
           .append("|0|0")
-          .append('|').append('|').append(stats)
-          .append('|').append(goldOk ? 1 : 0)
+          .append('|').append(mats).append('|').append(stats)
+          .append('|').append(goldOk && essOk ? 1 : 0)
           .append("|1");
         CHRPGCore.get().clientChannel().send(p, sb.toString());
     }
@@ -335,6 +338,18 @@ public final class UpgradeGui implements InventoryHolder {
             lore.add((goldOk ? "&a" : "&c") + "보유 " + money(bal));
         }
         inventory.setItem(GOLD, simple(Material.GOLD_INGOT, "&6승급 골드 &f" + money(promo.gold()), lore));
+        boolean essOk = true;
+        if (promo.essence() > 0) {
+            int have = svc.essence(p);
+            essOk = have >= promo.essence();
+            ItemStack ess = UpgradeService.essenceIcon(promo.essence());
+            ItemMeta em = ess.getItemMeta();
+            em.lore(List.of(RpgItems.color("&7승급에 " + promo.essence() + "개 필요"),
+                    RpgItems.color((essOk ? "&a" : "&c") + "보유 " + have + "개"),
+                    RpgItems.color("&8CH-Play 상급 제작대에서 만들어요")));
+            ess.setItemMeta(em);
+            inventory.setItem(MATS[0], ess);
+        }
 
         var before = svc.statsAt(item, cur);
         inventory.setItem(BEFORE, statsItem(Material.BOOK, "&7승급 전 능력치 (+" + cur + ")", 0, before, null));
@@ -342,8 +357,8 @@ public final class UpgradeGui implements InventoryHolder {
         inventory.setItem(AFTER, statsItem(Material.ENCHANTED_BOOK, "&e승급 후 능력치 (" + promo.to().tier + " +0)",
                 0, svc.promotedStats(promo), before));
 
-        if (!goldOk) {
-            inventory.setItem(BUTTON, simple(Material.BARRIER, "&c승급 하기", List.of("&c골드가 부족해요.")));
+        if (!goldOk || !essOk) {
+            inventory.setItem(BUTTON, simple(Material.BARRIER, "&c승급 하기", List.of(!goldOk ? "&c골드가 부족해요." : "&c심연 정수가 부족해요.")));
         } else {
             inventory.setItem(BUTTON, simple(Material.BEACON, "&e&l승급 하기",
                     List.of("&7" + promo.from().tier + " → " + promo.to().tier, "", "&e클릭!")));

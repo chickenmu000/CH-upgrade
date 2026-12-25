@@ -31,6 +31,7 @@ public final class UpgradeConfig {
         public String name;
         public double goldMultiplier = 1;   // 강화 골드 배율
         public double promoteGold = 0;      // 이 등급 +최대 → 다음 등급 승급 비용
+        public int promoteEssence = 0;      // 승급에 드는 심연 정수 (CH-Play 재료)
         public double attack = 0;           // 무기 +0 공격력(마력)
         public double armorHealth = 0;      // 방어구 4부위 체력 합계
         public Grade grade = null;          // CH-RPGcore 등급 (이름 색)
@@ -189,6 +190,8 @@ public final class UpgradeConfig {
                 tier.name = k;
                 tier.goldMultiplier = t.getDouble("gold-multiplier", 1);
                 tier.promoteGold = t.getDouble("promote-gold", 0);
+                // 없으면 등급 순서대로 0 · 1 · 2 (도전자→숙련자 0, 숙련자→장인 1, 장인→초월자 2)
+                tier.promoteEssence = Math.max(0, t.getInt("promote-essence", Math.max(0, tiers.size())));
                 tier.attack = t.getDouble("attack", 0);
                 tier.armorHealth = t.getDouble("armor-health", 0);
                 tier.grade = Grade.parse(t.getString("grade", null));
