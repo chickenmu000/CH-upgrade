@@ -258,10 +258,54 @@ public final class UpgradeService {
         if (!upgradeable(next)) return Result.NO_NEXT;
         if (RpgItems.isUntradeable(item)) RpgItems.setUntradeable(next, true);
 
+        carrySkin(item, next);
         if (info.gold() > 0 && economy != null) economy.withdrawPlayer(p, info.gold());
         if (info.essence() > 0) takeEssence(p, info.essence());
         write(p, src, next);
         return Result.PROMOTED;
+    }
+
+    // ── CH-Play 도구 스킨: 승급해도 바른 스킨을 그대로 옮겨요 ──
+    private static final org.bukkit.NamespacedKey SKIN = org.bukkit.NamespacedKey.fromString("ch-play:toolskin");
+    private static final org.bukkit.NamespacedKey SKIN_MODEL = org.bukkit.NamespacedKey.fromString("ch-play:toolskin_orig_model");
+    private static final org.bukkit.NamespacedKey SKIN_CMD = org.bukkit.NamespacedKey.fromString("ch-play:toolskin_orig_cmd");
+
+    @SuppressWarnings("deprecation")
+    static void carrySkin(ItemStack from, ItemStack to) {
+        try {
+            if (from == null || to == null || !from.hasItemMeta()) return;
+            org.bukkit.inventory.meta.ItemMeta fm = from.getItemMeta();
+            var fp = fm.getPersistentDataContainer();
+            String id = fp.get(SKIN, org.bukkit.persistence.PersistentDataType.STRING);
+            if (id == null) return;
+            org.bukkit.inventory.meta.ItemMeta tm = to.getItemMeta();
+            var tp = tm.getPersistentDataContainer();
+            // 새 아이템의 원래 모양을 기억 (되돌리기용)
+            String model = tm.hasItemModel() && tm.getItemModel() != null ? tm.getItemModel().toString() : "";
+            String cmd = "";
+            if (tm.hasCustomModelData()) {
+                try {
+                    java.util.StringJoiner j = new java.util.StringJoiner(",");
+                    for (Float f : tm.getCustomModelDataComponent().getFloats()) j.add(String.valueOf(f));
+                    cmd = "f:" + j;
+                } catch (Throwable t) {
+                    cmd = "i:" + tm.getCustomModelData();
+                }
+            }
+            tp.set(SKIN_MODEL, org.bukkit.persistence.PersistentDataType.STRING, model);
+            tp.set(SKIN_CMD, org.bukkit.persistence.PersistentDataType.STRING, cmd);
+            tp.set(SKIN, org.bukkit.persistence.PersistentDataType.STRING, id);
+            // 스킨 모양 옮기기
+            tm.setItemModel(fm.hasItemModel() ? fm.getItemModel() : null);
+            try {
+                if (fm.hasCustomModelData()) tm.setCustomModelDataComponent(fm.getCustomModelDataComponent());
+                else tm.setCustomModelData(null);
+            } catch (Throwable t) {
+                tm.setCustomModelData(fm.hasCustomModelData() ? fm.getCustomModelData() : null);
+            }
+            to.setItemMeta(tm);
+        } catch (Throwable ignored) {
+        }
     }
 
     /** 이번 시도 성공 확률 (의지 가득이면 100) */
