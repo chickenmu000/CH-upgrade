@@ -140,7 +140,7 @@ public final class UpgradeService {
         return it == null ? null : it.clone();
     }
 
-    private void write(Player p, Source src, ItemStack item) {
+    public void write(Player p, Source src, ItemStack item) {
         if (src.equipped()) {
             CHRPGCore.get().equipment().set(p.getUniqueId(), src.slot(), item);
             CHRPGCore.get().stats().recalc(p);
@@ -259,6 +259,7 @@ public final class UpgradeService {
         if (RpgItems.isUntradeable(item)) RpgItems.setUntradeable(next, true);
 
         carrySkin(item, next);
+        plugin.appraise().carry(item, next);
         if (info.gold() > 0 && economy != null) economy.withdrawPlayer(p, info.gold());
         if (info.essence() > 0) takeEssence(p, info.essence());
         write(p, src, next);

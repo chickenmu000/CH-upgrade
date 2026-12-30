@@ -47,7 +47,12 @@ public final class Commands implements TabExecutor {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (command.getName().equals("강화")) {
-            if (sender instanceof Player p) plugin.open(p);
+            // /강화 → 강화하기 / 감정하기 고르기 · /강화 강화 · /강화 감정 은 바로
+            if (sender instanceof Player p) {
+                if (args.length > 0 && args[0].equals("감정")) plugin.openAppraise(p);
+                else if (args.length > 0 && args[0].equals("강화")) plugin.open(p);
+                else plugin.openForge(p);
+            }
             else sender.sendMessage("플레이어만 쓸 수 있어요.");
             return true;
         }

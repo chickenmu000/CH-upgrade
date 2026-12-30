@@ -20,6 +20,7 @@ public final class CHUpgrade extends JavaPlugin {
         config = new UpgradeConfig(this);
         config.load();
         service = new UpgradeService(this);
+        appraise = new com.ch.upgrade.appraise.AppraiseService(this);
         // Vault 경제는 다른 플러그인이 다 켜진 뒤 연결
         Bukkit.getScheduler().runTask(this, () -> {
             service.hookEconomy();
@@ -29,6 +30,7 @@ public final class CHUpgrade extends JavaPlugin {
         chat = new ChatInput(this);
         getServer().getPluginManager().registerEvents(new UpgradeListener(this), this);
         getServer().getPluginManager().registerEvents(new AdminListener(this), this);
+        getServer().getPluginManager().registerEvents(new com.ch.upgrade.appraise.AppraiseListener(this), this);
         auto = new AutoEquip(this);
         getServer().getPluginManager().registerEvents(auto, this);
         getServer().getPluginManager().registerEvents(chat, this);
@@ -48,12 +50,29 @@ public final class CHUpgrade extends JavaPlugin {
     public void onDisable() {
         for (Player p : Bukkit.getOnlinePlayers()) {
             Object h = p.getOpenInventory().getTopInventory().getHolder();
-            if (h instanceof UpgradeGui || h instanceof AdminGui) p.closeInventory();
+            if (h instanceof UpgradeGui || h instanceof AdminGui || h instanceof com.ch.upgrade.appraise.AppraiseGui
+                    || h instanceof com.ch.upgrade.appraise.ForgeGui) p.closeInventory();
         }
     }
 
     public UpgradeConfig config() { return config; }
     public UpgradeService service() { return service; }
+    private com.ch.upgrade.appraise.AppraiseService appraise;
+    public com.ch.upgrade.appraise.AppraiseService appraise() { return appraise; }
+
+    /** 대장장이: 강화하기 / 감정하기 고르기 */
+    public void openForge(Player p) {
+        if (com.ch.rpgcore.CHRPGCore.get().clientChannel().isModded(p))
+            com.ch.rpgcore.CHRPGCore.get().clientChannel().send(p, "open_gui|forge");
+        p.openInventory(new com.ch.upgrade.appraise.ForgeGui(p).getInventory());
+    }
+
+    public void openAppraise(Player p) {
+        if (config.autoApply()) auto.scan(p, false);
+        if (com.ch.rpgcore.CHRPGCore.get().clientChannel().isModded(p))
+            com.ch.rpgcore.CHRPGCore.get().clientChannel().send(p, "open_gui|appraise");
+        p.openInventory(new com.ch.upgrade.appraise.AppraiseGui(this, p).getInventory());
+    }
     public ChatInput chat() { return chat; }
     private AutoEquip auto;
     public AutoEquip auto() { return auto; }

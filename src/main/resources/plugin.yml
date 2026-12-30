@@ -1,5 +1,5 @@
 name: CH-upgrade
-version: '1.6.2'
+version: '1.7.0'
 main: com.ch.upgrade.CHUpgrade
 api-version: '1.21'
 depend: [CH-RPGcore]
@@ -8,9 +8,9 @@ description: 무기 강화 (골드·재료, 하락 없음, 대장장이의 의�
 
 commands:
   강화:
-    description: 강화 창 열기
+    description: 대장장이 (강화하기 · 감정하기)
     aliases: [upgrade, enhance]
-    usage: /강화
+    usage: /강화 [강화|감정]
   강화관리:
     description: 강화 설정 (관리자)
     aliases: [upgradeadmin]

@@ -161,3 +161,13 @@ items:
     {tier: 초월자, type: 신발, name: "초월자의 부츠"}
 
 gui-title: "&8강화"
+
+# 감정 (/강화 → 감정하기). 줄 수와 % 범위는 등급마다 정해져 있어요 (도전자 1~2줄 · 숙련자 1~3 · 장인 2~4 · 초월자 2~5)
+#   gold / shards: 한 번 감정할 때 골드 · 심연 조각 (방어구는 골드 × armor-gold)
+#   잠금: 한 줄 잠글 때마다 골드 × lock-gold-multiplier, 심연 조각 + (기본 × lock-shard-add)
+appraise:
+  gold: {도전자: 20000, 숙련자: 60000, 장인: 150000, 초월자: 350000}
+  shards: {도전자: 1, 숙련자: 2, 장인: 3, 초월자: 4}
+  armor-gold: 0.6
+  lock-gold-multiplier: 2.0
+  lock-shard-add: 2
