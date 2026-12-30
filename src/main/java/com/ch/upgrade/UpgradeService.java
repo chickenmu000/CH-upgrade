@@ -296,7 +296,8 @@ public final class UpgradeService {
             tp.set(SKIN_CMD, org.bukkit.persistence.PersistentDataType.STRING, cmd);
             tp.set(SKIN, org.bukkit.persistence.PersistentDataType.STRING, id);
             // 스킨 모양 옮기기
-            tm.setItemModel(fm.hasItemModel() ? fm.getItemModel() : null);
+            // 예전 스킨은 모델 없이 재료 번호만 있어요 → 원래 재료 모델을 박아서 승급 뒤에도 같은 모양
+            tm.setItemModel(fm.hasItemModel() ? fm.getItemModel() : from.getType().getKey());
             try {
                 if (fm.hasCustomModelData()) tm.setCustomModelDataComponent(fm.getCustomModelDataComponent());
                 else tm.setCustomModelData(null);
