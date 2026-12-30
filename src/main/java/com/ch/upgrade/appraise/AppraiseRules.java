@@ -36,6 +36,11 @@ public final class AppraiseRules {
     public static final Kind WARN = new Kind("WARN_REDUCE", new double[][]{{1, 3}, {2, 5}, {3, 7}, {5, 9}});
     public static final Kind EVADE = new Kind("EVASION", new double[][]{{1, 2}, {1, 3}, {2, 4}, {3, 5}});
     public static final Kind SPEED = new Kind("SPEED", new double[][]{{1, 2}, {1, 3}, {2, 4}, {3, 5}});
+    // 방어구용 공격 옵션 (무기의 절반)
+    public static final Kind A_ATTACK = new Kind("ATTACK", new double[][]{{0.5, 2.5}, {1.5, 3.5}, {2.5, 4.5}, {3.5, 6}});
+    public static final Kind A_MAGIC = new Kind("MAGIC", A_ATTACK.range());
+    public static final Kind A_CRIT = new Kind("CRIT_CHANCE", new double[][]{{0.5, 1.5}, {1, 2}, {1.5, 2.5}, {2, 3}});
+    public static final Kind A_CRIT_DMG = new Kind("CRIT_DAMAGE", new double[][]{{1.5, 4}, {3, 6}, {4.5, 8}, {6, 10}});
 
     private static final int[][] LINES = {{1, 2}, {1, 3}, {2, 4}, {2, 5}};
 
@@ -52,7 +57,7 @@ public final class AppraiseRules {
     /** 무기 / 방어구 옵션 목록 (스태프 계열은 공격력 대신 마력) */
     public static List<Kind> pool(boolean weapon, boolean magic) {
         if (weapon) return List.of(magic ? MAGIC : ATTACK, BOSS, CRIT, CRIT_DMG, COOL);
-        return List.of(HEALTH, WARN, EVADE, SPEED);
+        return List.of(HEALTH, WARN, EVADE, SPEED, A_ATTACK, A_MAGIC, A_CRIT, A_CRIT_DMG);
     }
 
     public static Kind kind(String stat, boolean weapon, boolean magic) {
