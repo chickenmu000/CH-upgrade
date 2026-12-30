@@ -154,6 +154,10 @@ public final class AppraiseService {
         svc.write(p, src, item);
         locks.clear();
         for (int i = 0; i < lk.size(); i++) locks.add(i);
+        try {
+            com.ch.rpgcore.api.ActionHook.fire(p, "appraise");
+        } catch (Throwable ignored) {
+        }
         return Result.OK;
     }
 

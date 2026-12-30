@@ -398,6 +398,10 @@ public final class UpgradeService {
             setFails(item, fails(item) + 1);
         }
         write(p, src, item);
+        try {
+            com.ch.rpgcore.api.ActionHook.fire(p, "upgrade");
+        } catch (Throwable ignored) {
+        }
         return success ? Result.SUCCESS : Result.FAIL;
     }
 
