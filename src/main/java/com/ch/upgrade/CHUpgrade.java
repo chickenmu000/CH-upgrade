@@ -17,6 +17,7 @@ public final class CHUpgrade extends JavaPlugin {
     @Override
     public void onEnable() {
         saveDefaultConfig();
+        balanceMonthV1();
         config = new UpgradeConfig(this);
         config.load();
         service = new UpgradeService(this);
@@ -97,5 +98,21 @@ public final class CHUpgrade extends JavaPlugin {
 
     public void actionBar(Player p, String text) {
         p.sendActionBar(RpgItems.color(text));
+    }
+
+    /** 한 달 운영 밸런스: 숙련자 · 장인 · 초월자 강화 배율과 승급 비용 낮추기 (예전 기본값일 때만, 한 번) */
+    private void balanceMonthV1() {
+        var c = getConfig();
+        if (c.getBoolean("_balance-month-v1", false)) return;
+        Object[][] t = {{"숙련자", 4.0, 2.0, 200000, 150000}, {"장인", 15.2, 4.5, 800000, 400000}, {"초월자", 50.0, 10.0, -1, -1}};
+        for (Object[] r : t) {
+            String k = "tiers." + r[0];
+            if (!c.isConfigurationSection(k)) continue;
+            if (c.getDouble(k + ".gold-multiplier") == (Double) r[1]) c.set(k + ".gold-multiplier", r[2]);
+            if ((Integer) r[3] >= 0 && c.getLong(k + ".promote-gold") == (Integer) r[3]) c.set(k + ".promote-gold", r[4]);
+        }
+        c.set("_balance-month-v1", true);
+        saveConfig();
+        getLogger().info("한 달 밸런스: 강화 배율 · 승급 비용을 낮췄어요.");
     }
 }
